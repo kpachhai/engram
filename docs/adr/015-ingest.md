@@ -101,8 +101,8 @@ Constraints that shaped the design:
 ## Consequences
 
 - `engram ingest` is a CLI command; the MCP surface has no ingest tool.
-- The base install gains no dependency. `pip install 'engram-mcp-server[ingest]'` (and
-  `[voice]` for memos) is the opt-in, and `engram ingest` names the missing extra when one
+- The base install gains no dependency. The `ingest` extra (and `voice` for memos) is
+  the opt-in, and `engram ingest` names the missing extra when one
   is needed.
 - An ingested document is an ordinary set of thoughts: it syncs, exports, appears in search
   and briefs by its portability, and can be edited or deleted like any other.

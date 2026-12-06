@@ -27,15 +27,17 @@ switching tools means leaving it behind. engram keeps it in files you control:
 Python 3.11-3.13 on macOS or Linux (Windows through WSL):
 
 ```bash
-uv tool install engram-mcp-server
-# or
-pip install engram-mcp-server
+uv tool install "git+ssh://git@github.com/kpachhai/engram@v1.0.0"  # pii-allow:repo-url
 ```
 
-The package is `engram-mcp-server`; it installs the `engram` command. (`engram-mcp` on PyPI
-is an unrelated project.) Python 3.14 is not supported yet: the onnxruntime range that keeps
-Intel Mac wheels available has no 3.14 wheels (see the dependency comment in
-`pyproject.toml`).
+engram installs straight from its git repository over SSH, pinned to a release tag; it is
+not published to a package index. The `engram` command needs the same GitHub SSH access you
+use to clone the repository. The distribution is named `engram-mcp-server`, which is the
+name to use with `uv tool uninstall` and in a requirement such as
+`engram-mcp-server @ git+ssh://git@github.com/kpachhai/engram@v1.0.0`.  <!-- pii-allow:repo-url -->
+
+Python 3.14 is not supported yet: the onnxruntime range that keeps Intel Mac wheels available
+has no 3.14 wheels (see the dependency comment in `pyproject.toml`).
 
 ## Quickstart
 
@@ -144,8 +146,8 @@ and others) - [DEPLOYMENT_MODEL](docs/DEPLOYMENT_MODEL.md) (why there is no host
 ## Updating
 
 ```bash
-uv tool upgrade engram-mcp-server   # or: pip install --upgrade engram-mcp-server
-engram daemon stop                  # a running daemon keeps the old code until restarted
+uv tool install --force "git+ssh://git@github.com/kpachhai/engram@<new-tag>"  # pii-allow:repo-url
+engram daemon stop   # a running daemon keeps the old code until restarted
 engram doctor
 ```
 
@@ -166,7 +168,7 @@ uv run mypy
 
 An editable install (`uv tool install --editable .`) puts your working copy behind the `engram`
 command. [CONTRIBUTING.md](CONTRIBUTING.md) covers the gates, the test layout and the
-conventions; [docs/PUBLISHING.md](docs/PUBLISHING.md) covers releases.
+conventions; [docs/RELEASING.md](docs/RELEASING.md) covers releases.
 
 ## License
 

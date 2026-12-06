@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The initial public release. What it contains:
+## [1.0.0] - 2026-12-06
+
+The initial release. What it contains:
 
 ### Added
 
@@ -81,4 +83,5 @@ The initial public release. What it contains:
 - **Claude Code plugin** in `integrations/claude-code/`: the server, the brief and harvest
   hooks, and a weekly review.
 
-[Unreleased]: https://github.com/kpachhai/engram/commits/main <!-- pii-allow:repo-url -->
+[Unreleased]: https://github.com/kpachhai/engram/compare/v1.0.0...main <!-- pii-allow:repo-url -->
+[1.0.0]: https://github.com/kpachhai/engram/releases/tag/v1.0.0 <!-- pii-allow:repo-url -->

@@ -60,8 +60,8 @@ MANIFEST_NAME: Final[str] = "engram-model.json"
 _SIZE_PATTERN = re.compile(r"^[a-z0-9][a-z0-9.-]{0,31}$")
 _OFFLINE_ENV: Final[dict[str, str]] = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
 _INSTALL_HINT = (
-    "voice memos need the voice extra: install engram-mcp-server[voice] "
-    "(for example `uv tool install 'engram-mcp-server[voice]'`)"
+    "voice memos need the voice extra: reinstall engram as engram-mcp-server[voice] "
+    "(docs/INGEST.md shows the command)"
 )
 
 #: Turns a memo's bytes and its file name into its words.

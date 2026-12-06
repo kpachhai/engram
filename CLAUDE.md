@@ -45,10 +45,9 @@ engram/
 │   ├── DAEMON_MODE.md                # daemon operator guide
 │   ├── HARVEST.md                    # review-gated capture from session transcripts
 │   ├── CLAUDE_CODE_HOOKS.md          # Claude Code hooks: SessionStart brief + harvest
-│   ├── PUBLISHING.md                 # PyPI release procedure. Never run `uv publish` (or
-│                                     #   `--index testpypi`, also a real upload) without an
-│                                     #   instruction naming the version: an upload consumes
-│                                     #   that number for good, and a yank does not free it.
+│   ├── RELEASING.md                  # release procedure: users install from a git tag. Never
+│                                     #   create or push a tag without an instruction naming
+│                                     #   the version; a pushed tag is what installs resolve.
 │   ├── DEPLOYMENT_MODEL.md           # local-first thesis (why not cloud-hosted)
 │   ├── RETRIEVAL_EVAL.md             # fixed search benchmark; judge retrieval changes by it
 │   └── adr/                          # 15 ADRs (one per major design choice)

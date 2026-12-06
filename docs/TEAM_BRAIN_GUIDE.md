@@ -5,7 +5,7 @@ members, and the disaster-recovery flows.
 
 ## Prerequisites
 
-* engram installed (`pip install engram-mcp-server`).
+* engram installed (see the Install section of the README).
 * GPG installed (`brew install gnupg` / `apt install gnupg`).
 * A git remote you control (Forgejo / Gitea / GitLab CE / GitHub
   Enterprise / etc.) where you can install pre-receive hooks.

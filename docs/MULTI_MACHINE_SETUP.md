@@ -52,7 +52,7 @@ Each clone has:
 The git remote has only the `thoughts/` markdown files. The SQLite
 index is gitignored and rebuilt locally on each machine via reindex.
 
-## Local two-machine smoke test (no PyPI, no second physical machine)
+## Local two-machine smoke test (no install, no second physical machine)
 
 Before going through the full setup on real hardware, you can validate the
 entire convergence loop on ONE machine using two directories that
@@ -144,8 +144,8 @@ test can show.
 
 ### What this smoke test does NOT validate
 
-* PyPI `pip install` (use the README "Local install" section + `uv build`
-  to validate the wheel separately).
+* Installing from the release tag (`scripts/release-check.sh` builds and
+  smokes the wheel separately).
 * Real network transports (SSH, HTTPS to GitHub). Local file remotes
   exercise the same gitops + state-machine paths but skip network error
   classification (`AUTH`, `NETWORK_TRANSIENT` retries). `tests/sync/test_gitops.py`

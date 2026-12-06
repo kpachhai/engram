@@ -14,8 +14,8 @@ fetch a page.
 Ingest is optional and the base install carries none of it. Add the extras you want:
 
 ```bash
-uv tool install 'engram-mcp-server[ingest]'          # documents and web pages
-uv tool install 'engram-mcp-server[ingest,voice]'    # and voice memos
+uv tool install --force 'engram-mcp-server[ingest] @ git+ssh://git@github.com/kpachhai/engram@v1.0.0'        # documents and web pages  # pii-allow:repo-url
+uv tool install --force 'engram-mcp-server[ingest,voice] @ git+ssh://git@github.com/kpachhai/engram@v1.0.0'  # and voice memos  # pii-allow:repo-url
 ```
 
 Without the extra, `engram ingest` stops and names the one to install.

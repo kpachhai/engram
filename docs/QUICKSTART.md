@@ -16,14 +16,11 @@ Optional, only needed for specific features:
 
 ## Step 1: Install
 
-```bash
-pip install engram-mcp-server
-```
-
-Or with uv:
+engram installs from its git repository, pinned to a release tag. It needs the same GitHub
+SSH access you use to clone the repository.
 
 ```bash
-uv tool install engram-mcp-server
+uv tool install "git+ssh://git@github.com/kpachhai/engram@v1.0.0"  # pii-allow:repo-url
 ```
 
 Or from a source clone (editable - tracks your local `git pull`s, and is the path most contributors use):
@@ -33,7 +30,7 @@ cd engram   # your clone of the repository
 uv tool install --editable .
 ```
 
-All three forms drop the `engram` binary at `~/.local/bin/engram`, which is what Claude Code's MCP launcher needs (it does not source your shell rc, so a bare `engram` on PATH is not enough - we register the absolute path in Step 5).
+Both forms drop the `engram` binary at `~/.local/bin/engram`, which is what Claude Code's MCP launcher needs (it does not source your shell rc, so a bare `engram` on PATH is not enough - we register the absolute path in Step 5).
 
 Verify the install:
 
@@ -245,7 +242,7 @@ Your Python's stdlib `sqlite3` was built without `--enable-loadable-sqlite-exten
 
 ```bash
 uv python install 3.11
-uv tool install engram-mcp-server
+uv tool install --force "git+ssh://git@github.com/kpachhai/engram@v1.0.0"  # pii-allow:repo-url
 ```
 
 ### `engram serve` or `engram doctor` says "FTS5 ... is unavailable"

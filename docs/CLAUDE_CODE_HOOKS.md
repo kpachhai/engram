@@ -18,7 +18,7 @@ and a `/engram:weekly-review` skill. It is packaging only. Each part runs the `e
 command you installed, with the same options this page describes, so the plugin adds no
 behaviour of its own and needs no network.
 
-Install engram first (`uv tool install engram-mcp-server`, or pipx), then in Claude Code:
+Install engram first (see the Install section of the README), then in Claude Code:
 
 ```text
 /plugin marketplace add <owner>/engram

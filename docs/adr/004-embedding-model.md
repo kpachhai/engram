@@ -49,7 +49,7 @@ The model is **lazy-loaded on first use** under a `threading.Lock`, so MCP `init
 * **OpenAI text-embedding-3-small or -large (hosted)** - rejected. Network egress, and vendor lock-in on a piece of the stack engram wants to control.
 * **`all-MiniLM-L6-v2` via sentence-transformers** - viable and smaller, older quality. BGE small is near parity at a comparable footprint.
 * **`BAAI/bge-m3` (multilingual) as the default** - rejected; about 2GB on disk. Available as a configured swap.
-* **Embeddings from a local model server (for example through Ollama)** - rejected as the default: it adds a second program to install and run, where `pip install engram-mcp-server` should be self-contained.
+* **Embeddings from a local model server (for example through Ollama)** - rejected as the default: it adds a second program to install and run, where installing engram should be self-contained.
 
 ## References
 

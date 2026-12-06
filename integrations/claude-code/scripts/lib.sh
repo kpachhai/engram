@@ -10,7 +10,7 @@
 #
 # Written for bash 3.2, which macOS ships: an empty array is expanded with ${a[@]+...}.
 
-ENGRAM_PLUGIN_INSTALL_HINT="install it with: uv tool install engram-mcp-server (or pipx), or set ENGRAM_BIN to its path"
+ENGRAM_PLUGIN_INSTALL_HINT="install it as the engram README describes, or set ENGRAM_BIN to its path"
 
 # Print the engram command to run, or one line on stderr and return 1.
 engram_find() {

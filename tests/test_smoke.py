@@ -53,7 +53,7 @@ def test_protocol_dependency_excludes_next_major(dependency: str) -> None:
     """The published range must stop short of the next, untested major.
 
     CI installs from ``uv.lock``, so it only ever sees the locked versions.
-    ``uv tool install engram-mcp-server`` resolves fresh against the declared
+    ``uv tool install`` from the git tag resolves fresh against the declared
     range instead, and an open-ended range let ``mcp`` 2.x in: its
     ``JSONRPCMessage`` is a bare union with no ``model_validate``, so the
     daemon dropped every session and the proxy never answered ``initialize``.
