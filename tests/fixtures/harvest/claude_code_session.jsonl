@@ -1,0 +1,10 @@
+{"type":"summary","summary":"synthetic session"}
+{"type":"user","uuid":"u-1","sessionId":"sess-cc-1","isSidechain":false,"timestamp":"2026-01-02T03:04:05.000Z","message":{"role":"user","content":"Plain string question about widgets"}}
+{"type":"assistant","uuid":"a-1","sessionId":"sess-cc-1","isSidechain":false,"timestamp":"2026-01-02T03:04:10.000Z","message":{"role":"assistant","content":[{"type":"thinking","thinking":"private reasoning to drop"},{"type":"text","text":"First text block."},{"type":"text","text":"Second text block."}]}}
+{"type":"user","uuid":"u-2","sessionId":"sess-cc-1","isSidechain":false,"timestamp":"2026-01-02T03:04:20.000Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t-1","content":"tool output to drop"},{"type":"text","text":"Follow-up with a block"}]}}
+this line is not json at all
+{"type":"assistant","uuid":"a-2","sessionId":"sess-cc-1","isSidechain":false,"timestamp":"2026-01-02T03:04:30.000Z","message":{"role":"assistant","content":[{"type":"text","text":"Saving a lesson."},{"type":"tool_use","id":"t-2","name":"mcp__engram__capture_thought","input":{"content":"[Lesson] Widgets need gaskets","metadata":{"portability":"sensitive"}}}]}}
+{"type":"assistant","uuid":"a-3","sessionId":"sess-cc-1","isSidechain":true,"timestamp":"2026-01-02T03:04:40.000Z","message":{"role":"assistant","content":[{"type":"text","text":"Sidechain note."}]}}
+{"type":"file-history-snapshot","snapshot":{}}
+{"type":"user","uuid":"m-1","sessionId":"sess-cc-1","isSidechain":false,"isMeta":true,"timestamp":"2026-01-02T03:04:45.000Z","message":{"role":"user","content":"Injected skill body text"}}
+{"type":"assistant","uuid":"a-4","sessionId":"sess-cc-1","isSidechain":false,"timestamp":"2026-01-02T03:04:50.000Z","message":{"role":"assistant","content":[{"type":"text","text":"truncated final

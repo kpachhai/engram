@@ -1,0 +1,11 @@
+# planning-vocab baseline: findings accepted as pre-existing debt.
+# Only findings ABSENT from this file fail CI, so paying debt down is safe
+# and adding new planning vocabulary is not.
+# Regenerate after a deliberate change:
+#   planning-vocab-ratchet.sh --write .
+# Keyed by content hash + path, never line number - see the script header.
+# patterns-sha1: 3998cee47d4159c0
+6ee38fb996c0254f	1	docs/TEAM_BRAIN_GUIDE.md
+7075b2dcca15f56a	1	.githooks/verify-gates.sh
+8def5b5478f2478c	1	uv.lock
+d8bcf2a0c7c93090	1	uv.lock

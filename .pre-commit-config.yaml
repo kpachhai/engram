@@ -1,0 +1,57 @@
+# engram - pre-commit hooks
+#
+# Run on every commit; CI runs the same checks. Block commits that fail.
+# Install with: uv run pre-commit install
+
+default_language_version:
+  python: python3.11
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+      - id: ruff-format
+
+  # mypy runs through uv so the resolved dependency tree matches uv.lock and
+  # CI exactly. The mirrors-mypy hook installs into an isolated venv whose
+  # versions can diverge from uv.lock, which lets test-side errors slip past
+  # local pre-commit even though CI catches them. We trade hook-internal
+  # caching for src+tests coverage that mirrors CI.
+  - repo: local
+    hooks:
+      - id: mypy-uv
+        name: mypy (uv-managed, full repo)
+        entry: uv run mypy
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      # PII discipline (self-contained - no external repo dependencies).
+      # Scanner + patterns live at .githooks/ inside this repo. Identity-
+      # specific patterns (real name, emails) load from
+      # ~/.config/devkit/identity.json at scan time if present; absent on
+      # forker machines, only structural patterns apply.
+      # NOTE: `entry` is a plain YAML scalar, so it must not contain a
+      # colon-followed-by-space anywhere - that ends the scalar early and
+      # makes this whole file unparseable. Keep messages colon-free.
+      - id: pii-scan
+        name: PII scan
+        entry: bash -c 'SCANNER="$(git rev-parse --show-toplevel)/.githooks/pii-scan.sh"; if [ ! -x "$SCANNER" ]; then echo "pii-scan gate missing or not executable at $SCANNER - refusing to commit" >&2; exit 2; fi; exec "$SCANNER" --staged'
+        language: system
+        pass_filenames: false

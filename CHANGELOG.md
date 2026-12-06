@@ -1,0 +1,84 @@
+# Changelog
+
+All notable changes to engram are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+The initial public release. What it contains:
+
+### Added
+
+- **Storage.** Thoughts are markdown files with YAML frontmatter under
+  `<vault>/thoughts/<prefix>/`, the source of truth. SQLite with sqlite-vec and an FTS5
+  keyword table, under `<vault>/.indexes/`, is a regenerable index; an index built with
+  another schema version is refused with a pointer to `engram reindex --full`. Every file
+  write is atomic (temporary file, fsync, rename).
+- **Local embeddings.** `BAAI/bge-small-en-v1.5` through FastEmbed, on CPU. The weights are
+  fetched only by `engram doctor --download-model`, into a persistent per-user folder
+  (`ENGRAM_MODEL_DIR` overrides it), and checked against pinned SHA-256 hashes. A capture
+  whose embedding fails is kept with a pending embedding that `engram doctor --repair`
+  fills in later.
+- **Twelve MCP tools**: `capture_thought`, `search_thoughts`, `list_thoughts`,
+  `thought_stats`, `fetch`, `delete_thought`, `supersede_thought`, `link_thoughts`,
+  `verify_thought`, `get_context`, `memory_files` and `search_collections`. The surface
+  changes only by additions within a major version
+  ([ADR 002](docs/adr/002-mcp-tool-surface.md)).
+- **Search.** `auto` (default), `hybrid`, `semantic` and `keyword` modes: Reciprocal Rank
+  Fusion of BM25 and cosine rankings, identifier-shaped queries routed to hybrid, filters
+  that return matching rows whether or not they are near the query, optional recency
+  weighting and one-hop link expansion, and character budgets for large result pages
+  ([ADR 010](docs/adr/010-hybrid-retrieval.md)).
+- **Portability tiers.** Each thought is `portable`, `sensitive` or `block`. `block`
+  thoughts never leave their vault; `mcp.withhold_bodies_for` (default `[block]`) keeps
+  chosen tiers' text out of MCP responses.
+- **No model calls.** engram imports no model vendor SDK and calls no provider; the client's
+  model judges and engram records what it sends back
+  ([ADR 012](docs/adr/012-no-model-calls.md)).
+- **Typed links, supersession, provenance and entities.** `relates_to`, `resolves` and
+  `derived_from` links with backlinks; `supersede_thought` archives the original and
+  re-points links to it; `sources`, `recheck_after`, `recheck_when` and Decision `status`
+  record where a claim came from and when to check it; `entities` names what a thought is
+  about.
+- **Daemon mode.** `engram serve` is a proxy to a per-vault daemon over a Unix socket
+  (mode 0o600, peer-credential checked), spawned on first use and shut down when idle, so
+  any number of client sessions share one vault. `engram daemon start | stop | status |
+  logs` control it; `engram serve --no-daemon` serves from one process.
+- **Multi-machine sync.** The vault is a git repository driven through the system `git` CLI,
+  with a sync coordinator, a cross-vault contamination guard, conflict-marker refusal and
+  cloud-sync-folder detection. `engram sync` and `engram clone-vault` (which removes
+  `.git/hooks/` before checkout).
+- **Multi-vault.** One `primary` vault plus `read-only` and `team-write` vaults, routed per
+  capture, with cross-vault search.
+- **Friend-share bundles.** `engram export` and `engram import` move point-in-time
+  snapshots, with path-traversal refusal, size caps, cycle detection and `block` filtering
+  at import.
+- **Team vaults.** `engram team-vault` sets up a shared vault whose captures are attributed
+  to a GPG primary-key fingerprint and enrols, rotates and revokes member keys; a
+  stdlib-only `pre-receive` hook, copied to the git remote, enforces policy at push time.
+- **Consolidation.** `engram consolidate` reports exact and near-duplicate clusters, stale
+  thoughts and contradiction candidates; `--apply` acts on reviewed proposals with the daemon
+  stopped, archiving originals with their bodies untouched.
+- **Session brief.** `get_context` and `engram brief`, which can run as a Claude Code
+  SessionStart hook.
+- **Harvest.** `engram harvest scan | list | show | apply | propose` turns session transcripts
+  (Claude Code and Codex readers ship with engram; others install as entry points) into a
+  review report; nothing is captured until you accept it.
+- **Ingest.** `engram ingest` converts PDFs, Office files, web pages, an inbox folder and
+  voice memos into `sensitive` thoughts on your machine (optional `ingest` and `voice`
+  extras).
+- **Collections and memory files.** `search_collections` searches folders engram indexes but
+  never writes into (`engram collections`); `memory_files` keeps a file tree under
+  `/memories` as thoughts.
+- **Import.** `engram import-memory-graph` imports a knowledge-graph `memory.jsonl`.
+- **Diagnostics.** `engram doctor` checks the vault, index, sync, team and daemon state, with
+  `--repair`, `--download-model` and `--strict` (exits 3 when any check did not run).
+- **Other commands.** `engram init`, `engram reindex` (`--full` rebuilds the index from the
+  markdown), `engram delete` (typed confirmation, `--dry-run`), `engram move-thought`,
+  `engram entities` and `engram verify`.
+- **Claude Code plugin** in `integrations/claude-code/`: the server, the brief and harvest
+  hooks, and a weekly review.
+
+[Unreleased]: https://github.com/kpachhai/engram/commits/main <!-- pii-allow:repo-url -->

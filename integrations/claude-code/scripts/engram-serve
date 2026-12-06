@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# The MCP server: runs `engram serve`, with any arguments, on stdin and stdout.
+set -euo pipefail
+# shellcheck source=lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+main() {
+  local engram
+  if ! engram="$(engram_find)"; then
+    exit 127
+  fi
+  engram_target
+  exec "$engram" serve ${ENGRAM_TARGET[@]+"${ENGRAM_TARGET[@]}"} "$@"
+}
+
+main "$@"

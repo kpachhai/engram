@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SessionEnd and PreCompact hook: `engram harvest scan --format claude-hook`, which reads the
+# hook's JSON on stdin and writes proposals to a review report. Nothing is captured.
+#
+# Exit 1, a non-blocking error Claude Code shows, when engram cannot be run. Never exit 2:
+# on PreCompact that blocks compaction.
+set -euo pipefail
+# shellcheck source=lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+main() {
+  local engram status=0
+  if ! engram="$(engram_find)"; then
+    exit 1
+  fi
+  engram_target
+  "$engram" harvest scan --format claude-hook ${ENGRAM_TARGET[@]+"${ENGRAM_TARGET[@]}"} || status=$?
+  if ((status != 0)); then
+    printf 'engram plugin: engram harvest scan exited %d\n' "$status" >&2
+    exit 1
+  fi
+}
+
+main "$@"

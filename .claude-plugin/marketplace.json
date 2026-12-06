@@ -1,0 +1,12 @@
+{
+  "name": "engram",
+  "owner": { "name": "engram" },
+  "description": "Local markdown memory for AI assistants, as a Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "engram",
+      "source": "./integrations/claude-code",
+      "description": "The engram MCP server, a memory brief at session start, a harvest of each session for review, and a weekly review you run by hand."
+    }
+  ]
+}
