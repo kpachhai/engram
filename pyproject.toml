@@ -64,13 +64,15 @@ dependencies = [
   # Direct dependency for the consolidation similarity pass (already present
   # transitively via fastembed -> onnxruntime; the promotion costs nothing).
   "numpy>=1.26",
-  # Pin onnxruntime under 1.21: 1.20.x is the last release that ships
-  # macOS x86_64 (Intel Mac) wheels. Engram explicitly supports Intel Macs
-  # for the work-laptop deployment scenario; revisit when Intel Mac stops
+  # Pin onnxruntime under 1.24: 1.23.x is the last release that ships
+  # macOS x86_64 (Intel Mac) and macOS 13 wheels; from 1.24 on the macOS
+  # wheels are arm64-only and need macOS 14. Engram explicitly supports Intel
+  # Macs for the work-laptop deployment scenario; revisit when Intel Mac stops
   # being a target. This pin is also the Python ceiling: no release under it
   # ships cp314 wheels, so the supported range is 3.11-3.13 and moves only
-  # when this pin does.
-  "onnxruntime>=1.17,<1.21",
+  # when this pin does. [tool.uv] environments below keeps 3.14+ out of the
+  # lock to match.
+  "onnxruntime>=1.17,<1.24",
 ]
 
 [project.optional-dependencies]
@@ -123,6 +125,15 @@ include = [
   "LICENSE",
   "pyproject.toml",
 ]
+
+[tool.uv]
+# Solve the lock only for the Pythons the onnxruntime pin supports (3.11-3.13).
+# Left open, uv also solves for 3.14+, where no onnxruntime under the pin has a
+# wheel, falls back to fastembed 0.7.4 there and locks its pillow<12 for every
+# Python. This narrows the lock only; requires-python, which is what pip and
+# `uv tool install` read, stays open, so no installer backtracks to an older
+# engram on 3.14.
+environments = ["python_version < '3.14'"]
 
 [tool.ruff]
 line-length = 100

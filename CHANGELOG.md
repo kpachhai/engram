@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **pillow 11.3.0 to 13.0.0 in the lock.** The onnxruntime pin moves from `<1.21` to `<1.24`
+  (1.23.2, the last release with Intel Mac and macOS 13 wheels), and `[tool.uv] environments`
+  keeps Python 3.14+ out of the lock. Together they let fastembed 0.9.1 resolve on every
+  supported Python, which lifts its `pillow<12` cap. engram embeds text only and opens no
+  images, so the advisories against 11.3.0 are not known to be reachable through engram's own code.
+
 ## [1.0.0] - 2026-12-06
 
 The initial release. What it contains:

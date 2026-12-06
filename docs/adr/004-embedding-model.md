@@ -41,7 +41,7 @@ The model is **lazy-loaded on first use** under a `threading.Lock`, so MCP `init
 ### Negative
 
 * English-tuned. Multilingual users would want a multilingual model such as `BAAI/bge-m3`; the model is configurable, at the cost of a reindex and a much larger download.
-* ONNX runtime stopped shipping Intel Mac wheels after 1.20, so engram pins `onnxruntime>=1.17,<1.21` to keep Intel Macs supported. The pin also sets the Python ceiling (3.11-3.13) until it lifts.
+* ONNX runtime stopped shipping Intel Mac (and macOS 13) wheels after 1.23, so engram pins `onnxruntime>=1.17,<1.24` to keep Intel Macs supported. The pin also sets the Python ceiling (3.11-3.13) until it lifts.
 * "Quality sufficient" is a judgement backed by the personal-scale use case. A corpus of millions of thoughts would push toward a larger model and a new latency budget.
 
 ## Alternatives considered

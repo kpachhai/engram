@@ -1,7 +1,7 @@
 # Weekly dependency update pull requests.
 #
 # Two upper bounds in pyproject.toml are deliberate, so read a PR that moves
-# either before merging it: onnxruntime<1.21 keeps the Intel-Mac wheels and sets
+# either before merging it: onnxruntime<1.24 keeps the Intel-Mac wheels and sets
 # the 3.11-3.13 ceiling, and mcp<2 holds the MCP wire format until a 2.x
 # migration is planned. A PR is a proposal; the suite and the wheel smoke in
 # scripts/release-check.sh are what decide whether it lands.
