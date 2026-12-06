@@ -72,7 +72,7 @@ dependencies = [
   # ships cp314 wheels, so the supported range is 3.11-3.13 and moves only
   # when this pin does. [tool.uv] environments below keeps 3.14+ out of the
   # lock to match.
-  "onnxruntime>=1.17,<1.24",
+  "onnxruntime>=1.17,<1.33",
 ]
 
 [project.optional-dependencies]
