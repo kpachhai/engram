@@ -20,7 +20,7 @@ engram installs from its git repository, pinned to a release tag. It needs the s
 SSH access you use to clone the repository.
 
 ```bash
-uv tool install "git+ssh://git@github.com/kpachhai/engram@v1.0.0"  # pii-allow:repo-url
+uv tool install "git+ssh://git@github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
 ```
 
 Or from a source clone (editable - tracks your local `git pull`s, and is the path most contributors use):
@@ -242,7 +242,7 @@ Your Python's stdlib `sqlite3` was built without `--enable-loadable-sqlite-exten
 
 ```bash
 uv python install 3.11
-uv tool install --force "git+ssh://git@github.com/kpachhai/engram@v1.0.0"  # pii-allow:repo-url
+uv tool install --force "git+ssh://git@github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
 ```
 
 ### `engram serve` or `engram doctor` says "FTS5 ... is unavailable"

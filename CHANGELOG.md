@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-07
+
 ### Security
 
 - **pillow 11.3.0 to 13.0.0 in the lock.** The onnxruntime pin moves from `<1.21` to `<1.24`

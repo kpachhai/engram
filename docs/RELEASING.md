@@ -101,6 +101,10 @@ red there. The smoke in `scripts/release-check.sh` separately confirms that
 but both of those read `engram.__version__`, so that smoke cannot see a skew
 against `pyproject.toml`.
 
+The Claude Code plugin carries the same version: set `"version"` in
+`integrations/claude-code/.claude-plugin/plugin.json` to `${NEW}` as well, or
+`test_the_plugin_version_is_the_package_version` fails.
+
 Update the tag in the install commands too: `README.md`, `docs/QUICKSTART.md` and
 `docs/INGEST.md` pin the current release, so `git grep -n "@v${OLD}"` must come back empty
 before you tag.
@@ -184,7 +188,7 @@ Shipping with stale hashes either fails on legitimate upgrades or (worse) silent
 ## Pre-release checklist condensed
 
 - [ ] `scripts/release-check.sh` passes on the commit being released
-- [ ] `pyproject.toml` and `src/engram/__init__.py` both bumped to the same version
+- [ ] `pyproject.toml`, `src/engram/__init__.py` and the plugin's `plugin.json` all bumped to the same version
 - [ ] `CHANGELOG.md` `[Unreleased]` → `[<version>] - <date>` rename
 - [ ] install commands in the docs name the new tag
 - [ ] `git tag -s v<version>` + `git push origin v<version>`, on an instruction naming the version

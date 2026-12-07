@@ -27,14 +27,14 @@ switching tools means leaving it behind. engram keeps it in files you control:
 Python 3.11-3.13 on macOS or Linux (Windows through WSL):
 
 ```bash
-uv tool install "git+ssh://git@github.com/kpachhai/engram@v1.0.0"  # pii-allow:repo-url
+uv tool install "git+ssh://git@github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
 ```
 
 engram installs straight from its git repository over SSH, pinned to a release tag; it is
 not published to a package index. The `engram` command needs the same GitHub SSH access you
 use to clone the repository. The distribution is named `engram-mcp-server`, which is the
 name to use with `uv tool uninstall` and in a requirement such as
-`engram-mcp-server @ git+ssh://git@github.com/kpachhai/engram@v1.0.0`.  <!-- pii-allow:repo-url -->
+`engram-mcp-server @ git+ssh://git@github.com/kpachhai/engram@v1.0.1`.  <!-- pii-allow:repo-url -->
 
 Python 3.14 is not supported yet: the onnxruntime range that keeps Intel Mac wheels available
 has no 3.14 wheels (see the dependency comment in `pyproject.toml`).
