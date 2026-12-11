@@ -272,6 +272,21 @@ class SimilarThought(BaseModel):
     preview: str | None = None
 
 
+class ResolveCandidate(BaseModel):
+    """An open loop a new ``[Resolution]`` capture may close.
+
+    ``prefix`` is the loop's prefix. ``preview`` follows the rule of
+    :attr:`SimilarThought.preview`: ``None`` for ``block`` thoughts and for thoughts of a
+    tier ``mcp.withhold_bodies_for`` withholds.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    prefix: str
+    preview: str | None = None
+
+
 class CaptureOutput(BaseModel):
     """Output of ``capture_thought``: the freshly captured thought's identity.
 
@@ -299,6 +314,9 @@ class CaptureOutput(BaseModel):
     duplicate never loosens a tier.
     ``similar`` lists up to a few existing thoughts close in meaning to a newly written
     thought, best match first; it is empty for a duplicate.
+    ``resolve_candidates`` is additive on the same terms: for a new ``[Resolution]`` thought
+    with no ``resolves`` link it lists the open loops in the same vault that nothing resolves
+    yet, closest first; it is empty otherwise.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -313,6 +331,7 @@ class CaptureOutput(BaseModel):
     deduplicated: bool = False
     portability_tightened: bool = False
     similar: list[SimilarThought] = Field(default_factory=list)
+    resolve_candidates: list[ResolveCandidate] = Field(default_factory=list)
 
 
 class SearchInput(BaseModel):

@@ -3,6 +3,8 @@
 The brief is a bounded markdown block in four sections, in this order: Core (the newest
 thoughts of the standing prefixes), Open loops (action items and parked work nothing
 resolves), Recent (what changed lately) and Relevant (what matches the caller's query).
+With ``open_max_age_days`` set, Open loops created before that day collapse into one line
+that counts them and names the ``list_thoughts`` call that lists them.
 It reads through a :class:`BriefSource`, does no I/O of its own and never reads the clock:
 the caller passes ``now``. Ties already break by id in every list and search path, so an
 unchanged vault gives byte-identical text, which keeps the top of a session cache-stable.
@@ -21,10 +23,11 @@ before.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any, Protocol
 
 from engram.config.models import BriefConfig
@@ -131,9 +134,11 @@ def build_brief(
     """
     allowed: list[Portability] = ["portable", "sensitive"] if include_sensitive else ["portable"]
     tiers = [tier for tier in allowed if not is_withheld(tier, withheld)]
-    candidates = _gather(source, config, query, now, tiers, query_embedding) if tiers else []
+    candidates, trailers = (
+        _gather(source, config, query, now, tiers, query_embedding) if tiers else ([], {})
+    )
     budget = config.max_chars if max_chars is None else max_chars
-    return _render(candidates, now, config, budget, pending_proposals or 0)
+    return _render(candidates, trailers, now, config, budget, pending_proposals or 0)
 
 
 def provenance_marks(
@@ -157,7 +162,8 @@ def _gather(
     now: datetime,
     tiers: list[Portability],
     query_embedding: Sequence[float] | None,
-) -> list[tuple[str, list[Thought]]]:
+) -> tuple[list[tuple[str, list[Thought]]], dict[str, str]]:
+    """The candidate sections, and the trailer line closing a section, keyed by its title."""
     seen: set[str] = set()
 
     def fresh(thoughts: Sequence[Thought]) -> list[Thought]:
@@ -182,7 +188,9 @@ def _gather(
             )
             core.extend(rows)
     sections.append(("Core", fresh(core)))
-    sections.append(("Open loops", fresh(_open_loops(source, config, tiers))))
+    loops, older_line = _open_loops(source, config, now, tiers)
+    sections.append(("Open loops", fresh(loops)))
+    trailers = {"Open loops": older_line} if older_line is not None else {}
 
     cutoff = now - timedelta(days=config.recent_days)
     recent: list[Thought] = []
@@ -205,21 +213,57 @@ def _gather(
             mode="auto" if query_embedding is not None else "keyword",
         )
         sections.append(("Relevant", fresh(found)[: config.relevant_max]))
-    return [(title, items) for title, items in sections if items]
+    kept = [(title, items) for title, items in sections if items or title in trailers]
+    return kept, trailers
 
 
 def _open_loops(
-    source: BriefSource, config: BriefConfig, tiers: list[Portability]
-) -> list[Thought]:
+    source: BriefSource, config: BriefConfig, now: datetime, tiers: list[Portability]
+) -> tuple[list[Thought], str | None]:
+    """The open loops to list, and the line counting older ones (None when there are none).
+
+    With ``open_max_age_days`` set, the list holds loops created at or after midnight of the
+    day that many days ago, and one count covers those created before it.
+    """
     if config.open_max <= 0:
-        return []
+        return [], None
+    age = config.open_max_age_days
+    cutoff = (
+        None
+        if age is None
+        else datetime.combine((now - timedelta(days=age)).date(), time.min, tzinfo=now.tzinfo)
+    )
+    # Both Filter date bounds are strict; one microsecond back makes this "at or after".
+    after = None if cutoff is None else cutoff - timedelta(microseconds=1)
     rows, _ = source.list_thoughts(
-        filter_=Filter(prefix=config.open_prefixes, unresolved=True, portability=tiers),
+        filter_=Filter(
+            prefix=config.open_prefixes, unresolved=True, portability=tiers, created_after=after
+        ),
         limit=config.open_max,
         offset=0,
         sort="updated_at_desc",
     )
-    return rows
+    if cutoff is None:
+        return rows, None
+    _, older = source.list_thoughts(
+        filter_=Filter(
+            prefix=config.open_prefixes, unresolved=True, portability=tiers, created_before=cutoff
+        ),
+        limit=0,
+        offset=0,
+        sort="updated_at_desc",
+    )
+    if older <= 0:
+        return rows, None
+    day = cutoff.date().isoformat()
+    noun = "loop" if older == 1 else "loops"
+    line = (
+        f"- {older} older open {noun} ({', '.join(config.open_prefixes)}) "
+        f"created before {day}: list_thoughts with filter "
+        f"prefix={json.dumps(config.open_prefixes)}, unresolved=true, "
+        f"portability={json.dumps(tiers)}, created_before={day}"
+    )
+    return rows, line
 
 
 def _body_text(thought: Thought) -> str:
@@ -253,6 +297,7 @@ def _header(count: int, tokens: int, now: datetime, pending: int) -> str:
 
 def _render(
     candidates: list[tuple[str, list[Thought]]],
+    trailers: dict[str, str],
     now: datetime,
     config: BriefConfig,
     budget: int,
@@ -271,7 +316,7 @@ def _render(
     header_bound = _header(total, estimate_tokens("\n".join(full_lines)), now, pending)
     remaining = budget - len(header_bound)
 
-    chosen: list[tuple[str, list[tuple[Thought, str]]]] = []
+    chosen: list[tuple[str, list[tuple[Thought, str]], str | None]] = []
     placed = 0
     stopped = False
     for title, items in candidates:
@@ -293,20 +338,32 @@ def _render(
             remaining -= cost
             placed += 1
             taken.append((thought, line))
-        if taken:
-            chosen.append((title, taken))
+        # A trailer is not a thought: it is placed whole or not at all, and never trimmed.
+        trailer = trailers.get(title)
+        if trailer is not None and not stopped:
+            cost = len(trailer) + 1 + (0 if taken else len(f"\n## {title}\n"))
+            if cost <= remaining:
+                remaining -= cost
+            else:
+                trailer = None
+        else:
+            trailer = None
+        if taken or trailer is not None:
+            chosen.append((title, taken, trailer))
 
-    item_lines = [line for _, taken in chosen for _, line in taken]
+    item_lines = [line for _, taken, _ in chosen for _, line in taken]
     tokens = estimate_tokens("\n".join(item_lines)) if item_lines else 0
     lines = [_header(placed, tokens, now, pending)]
-    for title, taken in chosen:
+    for title, taken, trailer in chosen:
         lines.extend(["", f"## {title}", *(line for _, line in taken)])
+        if trailer is not None:
+            lines.append(trailer)
     return Brief(
         text="\n".join(lines),
         sections=[
             BriefSection(title=title, thought_ids=[str(t.id) for t, _ in taken])
-            for title, taken in chosen
+            for title, taken, _ in chosen
         ],
-        included_ids=[str(t.id) for _, taken in chosen for t, _ in taken],
+        included_ids=[str(t.id) for _, taken, _ in chosen for t, _ in taken],
         omitted=total - placed,
     )

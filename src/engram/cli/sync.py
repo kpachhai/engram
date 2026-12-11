@@ -24,27 +24,10 @@ from engram.config.loader import load_config
 from engram.config.models import EffectiveConfig
 from engram.errors import ConfigError
 from engram.sync import gitops
-from engram.sync.coordinator import CoordinatorConfig, SyncCoordinator
+from engram.sync.coordinator import SyncCoordinator, coordinator_config_from
 from engram.sync.gitops import GitErrorClass
 from engram.utils.lock import VaultLock, serve_lock_metadata
 from engram.utils.run_command import run_git
-
-
-def _coordinator_config(config: EffectiveConfig) -> CoordinatorConfig:
-    return CoordinatorConfig(
-        debounce_window_seconds=config.sync.debounce_window_seconds,
-        max_deferral_seconds=config.sync.max_deferral_seconds,
-        push_retry_count=config.sync.push_retry_count,
-        push_retry_backoff_seconds=config.sync.push_retry_backoff_seconds,
-        push_timeout_seconds=config.sync.push_timeout_seconds,
-        git_remote=config.sync.git_remote,
-        git_branch=config.sync.git_branch,
-        role=config.sync.role,
-        auto_commit_on_capture=config.sync.auto_commit_on_capture,
-        auto_push_on_capture=True,  # explicit sync forces push attempt
-        use_no_verify=config.sync.use_no_verify,
-        signed_pull_required=config.sync.signed_pull_required,
-    )
 
 
 async def _do_pull(vault_path: Path, config: EffectiveConfig) -> int:
@@ -83,7 +66,8 @@ async def _do_pull(vault_path: Path, config: EffectiveConfig) -> int:
 async def _do_push(vault_path: Path, config: EffectiveConfig) -> int:
     coordinator = SyncCoordinator(
         repo_dir=vault_path,
-        config=_coordinator_config(config),
+        # explicit sync forces push attempt
+        config=coordinator_config_from(config.sync, force_push=True),
     )
     result = await coordinator.explicit_push()
     if result.error_class is GitErrorClass.OK:

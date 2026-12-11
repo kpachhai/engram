@@ -238,7 +238,8 @@ tool that read any path a client named would read files the client should not re
 `engram harvest scan --format claude-hook` runs as a Claude Code `SessionEnd` or `PreCompact`
 hook: it reads the hook's JSON from stdin, scans the `transcript_path` it names with the
 deterministic extractors only, prints nothing, and exits 0 on every path; a failure is one
-line on stderr. The registration is in [CLAUDE_CODE_HOOKS.md](CLAUDE_CODE_HOOKS.md).
+line on stderr. The registration is in [CLAUDE_CODE_HOOKS.md](CLAUDE_CODE_HOOKS.md). The Claude
+Code plugin does not register these hooks; add them yourself to harvest each session.
 
 A hook waits at most 5 seconds for another scan of the vault; a manual scan waits 30. It also
 spends at most 5 seconds in all marking duplicates of stored thoughts: once that time is up,

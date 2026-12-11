@@ -55,8 +55,12 @@ def _run(
     *,
     cwd: Path | None = None,
     expect_zero: bool = True,
+    home: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Spawn the engram binary; return the completed process."""
+    env = _smoke_env()
+    if home is not None:
+        env["HOME"] = str(home)
     result = subprocess.run(  # noqa: S603 - cwd-controlled
         [_engram_bin(), *args],
         cwd=cwd,
@@ -64,7 +68,7 @@ def _run(
         text=True,
         check=False,
         timeout=60.0,
-        env=_smoke_env(),
+        env=env,
     )
     if expect_zero and result.returncode != 0:
         msg = (
@@ -165,7 +169,7 @@ def test_engram_doctor_runs(tmp_path: Path) -> None:
     """`engram doctor` runs end-to-end against an empty config."""
     # Create a minimal vault scaffold for doctor to inspect.
     vault_path = tmp_path / "personal"
-    _run(["init", str(vault_path)])
+    _run(["init", str(vault_path)], home=tmp_path / "home")
     assert (vault_path / "engram.config.yaml").exists()
     assert (vault_path / ".indexes").exists()
 
@@ -173,7 +177,7 @@ def test_engram_doctor_runs(tmp_path: Path) -> None:
 def test_engram_init_writes_canonical_files(tmp_path: Path) -> None:
     """init still works end-to-end (regression smoke)."""
     vault_path = tmp_path / "personal"
-    _run(["init", str(vault_path)])
+    _run(["init", str(vault_path)], home=tmp_path / "home")
     assert (vault_path / "engram.config.yaml").exists()
     assert (vault_path / "thoughts").exists()
     assert (vault_path / ".gitignore").exists()

@@ -55,8 +55,12 @@ note "integrity: checked $entries locked entries"
 # else - a fork, a CI runner - the scan silently runs on structural patterns
 # alone. Silently is the problem: a gate reporting "clean" while half its rules
 # never loaded reads exactly like a full pass.
-if [[ -f "${PII_IDENTITY_FILE:-$HOME/.config/devkit/identity.json}" ]]; then
+identity="${PII_IDENTITY_FILE:-$HOME/.config/devkit/identity.json}"
+if [[ -f "$identity" ]]; then
   note "pii-scan: identity patterns available (name, email and username checks active)"
+  if command -v jq >/dev/null 2>&1 && jq -e 'has("employer") and (has("employer_brands") | not)' "$identity" >/dev/null 2>&1; then
+    note "pii-scan: identity file has 'employer' but no 'employer_brands'; employer brands are NOT checked. Move the brand into an employer_brands array."
+  fi
 else
   note "pii-scan: DEGRADED - no identity file, so structural patterns only; names, emails and usernames are NOT checked. Expected on a fork and in CI."
 fi

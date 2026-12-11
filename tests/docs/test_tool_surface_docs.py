@@ -11,7 +11,8 @@ below are copied lists that only pin which builder serves which tool.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Generator
+import subprocess
+from collections.abc import Callable, Generator, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 README = REPO_ROOT / "README.md"
 ARCHITECTURE = REPO_ROOT / "docs" / "ARCHITECTURE.md"
 CONTRIBUTING = REPO_ROOT / "CONTRIBUTING.md"
+QUICKSTART = REPO_ROOT / "docs" / "QUICKSTART.md"
 
 README_SECTION = "## Tools exposed via MCP"
 ARCHITECTURE_SECTION = "## MCP API surface"
@@ -86,6 +88,12 @@ LISTED_PHRASE = "the served vault is itself one of the listed vaults"
 _README_TOOL = re.compile(r"^- `([a-z_]+)\(", re.MULTILINE)
 _TABLE_TOOL = re.compile(r"^\| `([a-z_]+)` \|", re.MULTILINE)
 _COUNT_LINE = re.compile(r"^([A-Za-z]+) tools\b")
+#: Any "<number word> tools" phrase; number words only, so another product's digit
+#: count (COMPARISONS' "25 tools") is never read as engram's.
+_ANY_COUNT = re.compile(
+    r"\b(" + "|".join(_NUMBER_WORDS) + r")[ -](?:core |MCP |engram )?tools?\b",
+    re.IGNORECASE,
+)
 
 _DIM = 4
 
@@ -175,6 +183,31 @@ def _flat(text: str) -> str:
     return " ".join(text.split())
 
 
+def _tracked_docs() -> list[Path]:
+    """Every tracked markdown file a reader may take a tool count from."""
+    result = subprocess.run(
+        ["git", "ls-files", "--", "README.md", "CONTRIBUTING.md", "CLAUDE.md", "docs"],  # noqa: S607 - resolved from PATH by design
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    docs = [REPO_ROOT / line for line in result.stdout.splitlines() if line.endswith(".md")]
+    assert docs, "git ls-files returned nothing; this test would prove nothing"
+    return docs
+
+
+def _misstated_counts(paths: Iterable[Path], expected: int) -> list[str]:
+    """Each "<number word> tools" phrase in ``paths`` whose number is not ``expected``."""
+    found: list[str] = []
+    for path in paths:
+        text = _flat(path.read_text(encoding="utf-8"))
+        for match in _ANY_COUNT.finditer(text):
+            if _NUMBER_WORDS[match.group(1).lower()] != expected:
+                found.append(f"{path.name}: {match.group(0)}")
+    return found
+
+
 async def test_single_vault_server_serves_the_core_tools(vault: VaultStorage) -> None:
     assert await _served(_single, vault) == CORE_TOOLS
 
@@ -238,3 +271,135 @@ def test_contributing_states_the_core_count() -> None:
 
 def test_architecture_names_the_function_that_decides() -> None:
     assert "`extra_vaults_for`" in _section(ARCHITECTURE, ARCHITECTURE_SECTION)
+
+
+def test_no_doc_states_another_tool_count() -> None:
+    assert _misstated_counts(_tracked_docs(), len(CORE_TOOLS)) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "flagged"),
+    [
+        ("you should see ten engram tools registered", True),
+        ("The ten MCP tools are deterministic", True),
+        ("The ten\nMCP tools are deterministic", True),
+        ("Ten tools, all deterministic", True),
+        ("keep the eleven-tool core stable", True),
+        ("Twelve MCP tools", False),
+        ("Keep the twelve-tool core stable", False),
+        ("twelve tools against engraph's 25", False),
+        ("it often tools around", False),
+    ],
+)
+def test_the_count_scanner_discriminates(tmp_path: Path, text: str, flagged: bool) -> None:
+    doc = tmp_path / "doc.md"
+    doc.write_text(text, encoding="utf-8")
+    assert bool(_misstated_counts([doc], 12)) is flagged
+
+
+def test_a_planted_ten_in_quickstart_is_caught(tmp_path: Path) -> None:
+    copy = tmp_path / "QUICKSTART.md"
+    copy.write_text(
+        QUICKSTART.read_text(encoding="utf-8") + "\nyou should see ten tools registered\n",
+        encoding="utf-8",
+    )
+    assert "QUICKSTART.md: ten tools" in _misstated_counts([copy], len(CORE_TOOLS))
+
+
+async def test_quickstart_names_every_served_tool(vault: VaultStorage) -> None:
+    served = await _served(_multi, vault)
+    paragraph = next(
+        p for p in QUICKSTART.read_text(encoding="utf-8").split("\n\n") if "tools registered" in p
+    )
+    assert sorted(served - set(re.findall(r"`([a-z_]+)`", paragraph))) == []
+
+
+#: Tools whose multi-vault description adds a note; every other tool must match exactly.
+MULTI_NOTE_TOOLS = frozenset(
+    {
+        "capture_thought",
+        "search_thoughts",
+        "list_thoughts",
+        "thought_stats",
+        "fetch",
+        "delete_thought",
+        "supersede_thought",
+        "link_thoughts",
+    }
+)
+
+
+def description_drift(single: dict[str, str], multi: dict[str, str]) -> list[str]:
+    """Names of tools whose multi-vault description is not the single text,
+    optionally plus a note.
+    """
+    return sorted(
+        name
+        for name in single.keys() | multi.keys()
+        if name not in single
+        or name not in multi
+        or not (multi[name] == single[name] or multi[name].startswith(single[name] + "\n\n"))
+    )
+
+
+async def _descriptions(
+    build: Callable[[VaultStorage], FastMCP[Any]], storage: VaultStorage
+) -> dict[str, str]:
+    async with Client(build(storage)) as client:
+        return {tool.name: tool.description or "" for tool in await client.list_tools()}
+
+
+async def test_both_builders_serve_the_same_tools(vault: VaultStorage) -> None:
+    single = await _descriptions(_single, vault)
+    multi = await _descriptions(_multi, vault)
+    assert set(single) == set(multi)
+
+
+async def test_each_multi_vault_description_starts_with_the_single_vault_text(
+    vault: VaultStorage,
+) -> None:
+    single = await _descriptions(_single, vault)
+    multi = await _descriptions(_multi, vault)
+    assert description_drift(single, multi) == []
+
+
+async def test_only_the_listed_tools_carry_a_multi_vault_note(vault: VaultStorage) -> None:
+    single = await _descriptions(_single, vault)
+    multi = await _descriptions(_multi, vault)
+    assert {name for name in multi if multi[name] != single[name]} == MULTI_NOTE_TOOLS
+
+
+def test_the_check_fails_when_one_description_is_edited_alone() -> None:
+    single = {"fetch": "Lookup a thought.", "get_context": "Brief."}
+    multi = {"fetch": "Lookup a thought by id.\n\nPrimary only.", "get_context": "Brief."}
+    assert description_drift(single, multi) == ["fetch"]
+    assert description_drift(single, {**multi, "fetch": "Lookup a thought.\n\nPrimary only."}) == []
+
+
+async def test_fetch_states_null_for_an_unknown_id_in_both_builders(vault: VaultStorage) -> None:
+    single = await _descriptions(_single, vault)
+    multi = await _descriptions(_multi, vault)
+    phrase = "Returns ``thought: null`` if absent."
+    assert phrase in _flat(single["fetch"])
+    assert phrase in _flat(multi["fetch"])
+
+
+@pytest.mark.parametrize(
+    ("tool", "phrase"),
+    [
+        ("capture_thought", "Routing precedence"),
+        ("capture_thought", "captured_by"),
+        ("search_thoughts", 'filter.vault == "*"'),
+        ("search_thoughts", "Each vault expands through its own links only."),
+        ("delete_thought", "engram delete --vault"),
+        ("supersede_thought", "metadata.vault`` is ignored"),
+        ("link_thoughts", "a link never crosses vaults"),
+    ],
+)
+async def test_multi_vault_facts_survive_the_move(
+    vault: VaultStorage, tool: str, phrase: str
+) -> None:
+    single = await _descriptions(_single, vault)
+    multi = await _descriptions(_multi, vault)
+    assert _flat(phrase) in _flat(multi[tool])
+    assert _flat(phrase) not in _flat(single[tool])

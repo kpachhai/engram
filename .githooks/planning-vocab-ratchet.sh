@@ -1,8 +1,8 @@
 #!/bin/bash
 # planning-vocab-ratchet.sh - turn planning-vocab-scan into a real CI gate.
 #
-# The scanner reports ~233 findings on this repo, all pre-existing. As a
-# blocking gate that is permanently red, so CI ran it `continue-on-error` and
+# The scanner reports hundreds of findings on this repo, all pre-existing (the
+# --check line prints the current total). As a blocking gate that is permanently red, so CI ran it `continue-on-error` and
 # nobody read it - an advisory nobody reads is not a gate. A ratchet fixes the
 # asymmetry: pre-existing findings are recorded once in a baseline, and only
 # findings absent from that baseline fail the build. Existing debt is frozen,

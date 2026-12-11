@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 from fastmcp import Client
+from fastmcp.exceptions import ToolError
 
 from engram.cli.serve import _build_multivault_server_for
 from engram.config.models import (
@@ -162,5 +163,90 @@ async def test_serve_builder_wires_team_deps_for_team_write_capture(
         assert len(md_files) == 1
         # captured_by must be stamped with the operator's primary fp.
         assert VALID_FP in md_files[0].read_text(encoding="utf-8")
+    finally:
+        primary_storage.close()
+
+
+def _open_primary_storage(primary_path: Path) -> VaultStorage:
+    storage = VaultStorage(
+        thoughts_dir=primary_path / "thoughts",
+        index_db_path=primary_path / ".indexes" / "engram.db",
+        embedding_dim=DIM,
+        embedding_model_name=MODEL,
+        vault_name="primary",
+    )
+    set_setting(storage.conn, "embedding_model_name", MODEL)
+    set_setting(storage.conn, "embedding_dim", str(DIM))
+    return storage
+
+
+def _config_with(primary: Path, extra: VaultMount) -> EffectiveConfig:
+    return EffectiveConfig(
+        default_user="me",
+        vault_path=primary,
+        thoughts_dir=primary / "thoughts",
+        index_dir=primary / ".indexes",
+        embedding_model=MODEL,
+        vault_name="primary",
+        sync=SyncConfig(),
+        aggregator=AggregatorConfig(min_per_vault_results=1),
+        vaults=[VaultMount(name="primary", path=primary, role="primary"), extra],
+    )
+
+
+@pytest.mark.asyncio
+async def test_serve_builder_refuses_capture_into_a_read_only_mount(tmp_path: Path) -> None:
+    primary_path = _make_primary(tmp_path)
+    alice_path = tmp_path / "alice"
+    (alice_path / "thoughts").mkdir(parents=True)
+    (alice_path / ".indexes").mkdir(parents=True)
+    primary_storage = _open_primary_storage(primary_path)
+    server = _build_multivault_server_for(
+        config=_config_with(
+            primary_path, VaultMount(name="alice", path=alice_path, role="read-only")
+        ),
+        primary_storage=primary_storage,
+        embedder=_FakeEmbedder(),
+        primary_coordinator=None,
+    )
+    try:
+        async with Client(server) as client:
+            with pytest.raises(ToolError, match="vault_read_only"):
+                await client.call_tool(
+                    "capture_thought",
+                    {"content": "[Lesson] x", "metadata": {"vault": "alice"}},
+                )
+        assert not list((alice_path / "thoughts").rglob("*.md"))
+    finally:
+        primary_storage.close()
+
+
+@pytest.mark.asyncio
+async def test_serve_builder_skips_a_mount_whose_path_is_missing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    primary_path = _make_primary(tmp_path)
+    primary_storage = _open_primary_storage(primary_path)
+    server = _build_multivault_server_for(
+        config=_config_with(
+            primary_path,
+            VaultMount(name="bob", path=tmp_path / "absent", role="read-only"),
+        ),
+        primary_storage=primary_storage,
+        embedder=_FakeEmbedder(),
+        primary_coordinator=None,
+    )
+    try:
+        assert "skipping 'bob'" in caplog.text
+        async with Client(server) as client:
+            with pytest.raises(ToolError, match="routing_target_not_mounted"):
+                await client.call_tool(
+                    "capture_thought",
+                    {"content": "[Lesson] x", "metadata": {"vault": "bob"}},
+                )
+            result = await client.call_tool(
+                "capture_thought", {"content": "[Lesson] primary still works"}
+            )
+        assert result.data["vault_name"] == "primary"
     finally:
         primary_storage.close()

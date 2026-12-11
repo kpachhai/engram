@@ -56,6 +56,10 @@ memory_files(command="view", path="/memories")
 The tool returns `{text, is_error}` and acts on the primary vault. A read-only vault answers
 `view` and refuses every change.
 
+The per-user config key `mcp.serve_memory_files` defaults to `true`; set it to `false` and
+`memory_files` is left out of the tools the client lists. A running daemon keeps
+the list it built at start; run `engram daemon stop` after changing the key.
+
 ## From your own program
 
 `MemoryToolHandler` takes a command as the `input` of the model's `tool_use` block, or as any

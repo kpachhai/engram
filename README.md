@@ -27,14 +27,15 @@ switching tools means leaving it behind. engram keeps it in files you control:
 Python 3.11-3.13 on macOS or Linux (Windows through WSL):
 
 ```bash
-uv tool install "git+ssh://git@github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
+uv tool install "git+https://github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
 ```
 
-engram installs straight from its git repository over SSH, pinned to a release tag; it is
-not published to a package index. The `engram` command needs the same GitHub SSH access you
-use to clone the repository. The distribution is named `engram-mcp-server`, which is the
-name to use with `uv tool uninstall` and in a requirement such as
-`engram-mcp-server @ git+ssh://git@github.com/kpachhai/engram@v1.0.1`.  <!-- pii-allow:repo-url -->
+engram installs straight from its public git repository, pinned to a release tag; it is not
+published to a package index, and the install needs no GitHub credentials. If you clone over
+SSH, `git+ssh://git@github.com/kpachhai/engram@v1.0.1` works the same way.  <!-- pii-allow:repo-url -->
+The distribution is named `engram-mcp-server`, which is the name to use with
+`uv tool uninstall` and in a requirement such as
+`engram-mcp-server @ git+https://github.com/kpachhai/engram@v1.0.1`.  <!-- pii-allow:repo-url -->
 
 Python 3.14 is not supported yet: the onnxruntime range that keeps Intel Mac wheels available
 has no 3.14 wheels (see the dependency comment in `pyproject.toml`).
@@ -42,23 +43,15 @@ has no 3.14 wheels (see the dependency comment in `pyproject.toml`).
 ## Quickstart
 
 ```bash
-# 1. Create a vault
+# 1. Create a vault (also writes ~/.config/engram/config.yaml when it is absent)
 engram init ~/.local/share/engram/personal
 
-# 2. Tell engram which vaults this machine mounts
-mkdir -p ~/.config/engram && cat > ~/.config/engram/config.yaml <<'EOF'
-default_user: <your-username>
-vaults:
-  - name: personal
-    path: ~/.local/share/engram/personal
-    role: primary
-EOF
-
-# 3. Fetch the embedding model (once, pinned by hash) and run the health check
+# 2. Fetch the embedding model (once, pinned by hash) and run the health check
 engram doctor --download-model
 
-# 4. Connect Claude Code (other clients: docs/QUICKSTART.md)
-claude mcp add --scope user engram -- "$(which engram)" serve
+# 3. Connect Claude Code through its plugin (or register by hand - not both: docs/QUICKSTART.md)
+claude plugin marketplace add kpachhai/engram   # pii-allow:repo-url
+claude plugin install engram@engram
 ```
 
 Then ask your assistant: *"Capture a thought: [Lesson] engram took five minutes to set up."*
@@ -96,8 +89,9 @@ are described in [ADR 010](docs/adr/010-hybrid-retrieval.md) and measured in
 - **Session brief and harvest.** `engram brief` prints the session brief and runs as a Claude
   Code SessionStart hook. `engram harvest scan` reads session transcripts (Claude Code and Codex
   readers ship with engram) and writes proposed thoughts to a review report; nothing reaches the
-  vault until `engram harvest apply` captures the ones you accept. The Claude Code plugin in
-  `integrations/claude-code/` sets up the server and both hooks in one install.
+  vault until `engram harvest apply` captures the ones you accept. Harvest runs when you ask, or
+  from `SessionEnd` and `PreCompact` hooks you add yourself. The Claude Code plugin in
+  `integrations/claude-code/` sets up the server and the brief hook in one install.
   ([docs/CLAUDE_CODE_HOOKS.md](docs/CLAUDE_CODE_HOOKS.md), [docs/HARVEST.md](docs/HARVEST.md))
 - **Several sessions, one vault.** `engram serve` is a thin proxy to a per-vault daemon over a
   Unix socket, spawned on first use, so any number of client sessions share one vault
@@ -146,7 +140,7 @@ and others) - [DEPLOYMENT_MODEL](docs/DEPLOYMENT_MODEL.md) (why there is no host
 ## Updating
 
 ```bash
-uv tool install --force "git+ssh://git@github.com/kpachhai/engram@<new-tag>"  # pii-allow:repo-url
+uv tool install --force "git+https://github.com/kpachhai/engram@<new-tag>"  # pii-allow:repo-url
 engram daemon stop   # a running daemon keeps the old code until restarted
 engram doctor
 ```

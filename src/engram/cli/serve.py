@@ -43,7 +43,7 @@ from engram.storage.facade import VaultStorage
 if TYPE_CHECKING:
     from fastmcp import FastMCP
 from engram.sync import startup_probes
-from engram.sync.coordinator import CoordinatorConfig, SyncCoordinator
+from engram.sync.coordinator import SyncCoordinator, coordinator_config_from
 from engram.sync.gitops import conflict_marker_scan
 from engram.sync.serve_hooks import maybe_startup_pull
 from engram.utils.lock import VaultLock
@@ -83,23 +83,6 @@ def _looks_like_cloud_sync_path(path: Path) -> str | None:
         if hint.casefold() in parts:
             return hint
     return None
-
-
-def _coordinator_config_from(config: EffectiveConfig) -> CoordinatorConfig:
-    return CoordinatorConfig(
-        debounce_window_seconds=config.sync.debounce_window_seconds,
-        max_deferral_seconds=config.sync.max_deferral_seconds,
-        push_retry_count=config.sync.push_retry_count,
-        push_retry_backoff_seconds=config.sync.push_retry_backoff_seconds,
-        push_timeout_seconds=config.sync.push_timeout_seconds,
-        git_remote=config.sync.git_remote,
-        git_branch=config.sync.git_branch,
-        role=config.sync.role,
-        auto_commit_on_capture=config.sync.auto_commit_on_capture,
-        auto_push_on_capture=config.sync.auto_push_on_capture,
-        use_no_verify=config.sync.use_no_verify,
-        signed_pull_required=config.sync.signed_pull_required,
-    )
 
 
 def _load_team_vault_deps(
@@ -278,8 +261,8 @@ class ServeRuntime:
     loop, and invokes :meth:`teardown` on exit.
 
     The ``embedder`` field is typed ``object`` to match engram's
-    duck-typed embedder convention (mirrors ``serve_multivault`` and
-    lets tests substitute a fake provider).
+    duck-typed embedder convention, which lets tests substitute a fake
+    provider.
     """
 
     config: EffectiveConfig
@@ -396,7 +379,7 @@ async def _init_serve_runtime(
     if (config.vault_path / ".git").exists() and not config.sync.disabled:
         coordinator = SyncCoordinator(
             repo_dir=config.vault_path,
-            config=_coordinator_config_from(config),
+            config=coordinator_config_from(config.sync),
         )
         storage.set_sync_coordinator(coordinator)
         # The coordinator's asyncio task is started lazily on first enqueue.

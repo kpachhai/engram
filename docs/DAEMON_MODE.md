@@ -39,12 +39,14 @@ Session 3 (warm): Claude Code -> engram serve (proxy) -+
 {
   "mcpServers": {
     "engram": {
-      "command": "engram",
+      "command": "/absolute/path/to/engram",
       "args": ["serve"]
     }
   }
 }
 ```
+
+Use the path `which engram` prints; [QUICKSTART.md](QUICKSTART.md) Step 5 has the Claude Code and Claude Desktop forms.
 
 Open a client session and call an engram tool once; engram spawns a
 daemon for your primary vault.

@@ -112,6 +112,10 @@ engram collections list
 `search` exits 1 when none of the selected collections could be searched; every
 subcommand exits 2 on a config error, an unknown name or a bad argument.
 
+The per-user config key `mcp.serve_search_collections` defaults to `true`; set it to
+`false` and `search_collections` is left out of the tools the client lists. A running
+daemon keeps the list it built at start; run `engram daemon stop` after changing the key.
+
 ## What a client sees
 
 A collection's portability works like a thought's against `mcp.withhold_bodies_for`

@@ -34,6 +34,8 @@ Seven more cover curation, context and adjacent stores:
 | `memory_files(command, ...)` | A `/memories` file tree kept as thoughts, for clients whose model expects file-shaped memory. |
 | `search_collections(query, collections?, k?)` | Keyword search over configured folders engram does not own (ADR 014). |
 
+Two of these, `memory_files` and `search_collections`, serve optional stores. A machine that uses neither can leave them out with `mcp.serve_memory_files: false` and `mcp.serve_search_collections: false` in the per-user config. Both default to `true` through v1.x; turning either off by default is a changed default and waits for v2.0.
+
 The surface is stable for the v1.x lifetime. New capabilities arrive as new tools or new optional fields; existing tools never change shape. A field rename, a removed field or a changed default is a breaking change and waits for v2.0.
 
 Every tool is deterministic: engram calls no model (ADR 012).

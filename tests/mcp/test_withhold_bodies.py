@@ -388,6 +388,25 @@ async def test_similar_previews_never_show_a_withheld_body(vault, build) -> None
 
 
 @pytest.mark.parametrize("build", _BUILDERS)
+async def test_resolve_candidate_previews_never_show_a_withheld_body(vault, build) -> None:
+    loop = vault.capture(
+        content="[Action Item] zqloopsensitive rotate the hosting key",
+        embedding=list(_VECTOR),
+        portability="sensitive",
+    )
+    data = await _call(
+        build(vault, ["sensitive"]),
+        "capture_thought",
+        {"content": "[Resolution] rotated the key last week"},
+    )
+    candidates = {row["id"]: row for row in data["resolve_candidates"]}
+    assert str(loop.id) in candidates
+    assert candidates[str(loop.id)]["prefix"] == "Action Item"
+    assert candidates[str(loop.id)]["preview"] is None
+    assert "zqloopsensitive" not in json.dumps(data)
+
+
+@pytest.mark.parametrize("build", _BUILDERS)
 async def test_a_duplicate_capture_of_a_withheld_thought_returns_no_body(vault, build) -> None:
     ids = _seed(vault)
     data = await _call(
@@ -803,6 +822,7 @@ _SHAPES: dict[str, set[str]] = {
         "portability",
         "portability_tightened",
         "prefix",
+        "resolve_candidates",
         "source",
         *_rows("similar", ("id", "prefix", "preview", "similarity")),
     },

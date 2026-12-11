@@ -105,7 +105,7 @@ The other tools follow the same rule:
 
 | Tool | A thought of a withheld tier |
 |---|---|
-| `capture_thought` | Listed in `similar` with `preview: null`, as `block` thoughts always are |
+| `capture_thought` | Listed in `similar` and `resolve_candidates` with `preview: null`, as `block` thoughts always are |
 | `delete_thought` | In the `confirm=false` preview, `body_preview` is null |
 | `supersede_thought` | `archived_path` and the message name the archive directory, not the file |
 | `get_context` | Not eligible for the brief: it takes no place and no budget, and its id is not in `included_ids`. Withholding `portable` leaves a brief of the header alone |
@@ -134,7 +134,7 @@ that a thought exists or what it is about:
   fingerprint, or by capturing the guess and seeing `capture_thought` report
   it as a duplicate.
 - `capture_thought` hints still list a withheld neighbour's id, prefix and
-  similarity.
+  similarity, and a withheld open loop's id and prefix in `resolve_candidates`.
 - Tags, prefix, source and timestamps are kept, so a tag you write can carry
   sensitive words.
 - A withheld result takes the budget its body would have had, so it can crowd

@@ -125,6 +125,9 @@ class CaptureConfig(BaseModel):
     similar_threshold: float = Field(default=0.90, ge=0.5, le=1.0)
     #: Most ``similar`` thoughts a capture reports; ``0`` turns the hints off.
     similar_max: int = Field(default=3, ge=0, le=10)
+    #: Most open loops a ``[Resolution]`` capture lists as ``resolve_candidates``;
+    #: ``0`` turns them off.
+    resolve_candidates_max: int = Field(default=3, ge=0, le=10)
 
 
 #: Bounds on the whole-brief character budget, shared by the config and the ``get_context`` tool.
@@ -151,6 +154,9 @@ class BriefConfig(BaseModel):
     #: Prefixes listed in Open loops when nothing resolves them.
     open_prefixes: list[str] = Field(default_factory=lambda: ["Action Item", "Parked"])
     open_max: int = Field(default=6, ge=0)
+    #: Open loops created before midnight (in ``now``'s zone) of the day this many days ago
+    #: collapse into one line; ``None`` lists them as before.
+    open_max_age_days: int | None = Field(default=None, ge=1)
     #: Prefixes listed in Recent when updated within ``recent_days``.
     recent_prefixes: list[str] = Field(
         default_factory=lambda: ["Decision", "Lesson", "Friction", "Resolution"]
@@ -218,6 +224,12 @@ class McpConfig(BaseModel):
     #: ``[withheld: portability=<tier>]``; the session brief leaves it out. The default,
     #: ``[block]``, withholds ``block`` thoughts alone; an explicit ``[]`` withholds nothing.
     withhold_bodies_for: list[_PortabilityTier] = Field(default_factory=_withhold_block_only)
+    #: Register the ``memory_files`` tool. Off leaves it out of ``tools/list``; the default stays
+    #: on through v1.x (ADR 002).
+    serve_memory_files: bool = True
+    #: Register the ``search_collections`` tool. Off leaves it out of ``tools/list``; the default
+    #: stays on through v1.x (ADR 002).
+    serve_search_collections: bool = True
 
 
 #: A collection name: it is also the index file's name, so it must be a safe file name.

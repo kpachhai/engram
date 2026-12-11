@@ -16,11 +16,10 @@ Optional, only needed for specific features:
 
 ## Step 1: Install
 
-engram installs from its git repository, pinned to a release tag. It needs the same GitHub
-SSH access you use to clone the repository.
+engram installs from its public git repository, pinned to a release tag; the install needs no GitHub credentials (`git+ssh://git@github.com/...` works too if you prefer SSH).
 
 ```bash
-uv tool install "git+ssh://git@github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
+uv tool install "git+https://github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
 ```
 
 Or from a source clone (editable - tracks your local `git pull`s, and is the path most contributors use):
@@ -30,7 +29,7 @@ cd engram   # your clone of the repository
 uv tool install --editable .
 ```
 
-Both forms drop the `engram` binary at `~/.local/bin/engram`, which is what Claude Code's MCP launcher needs (it does not source your shell rc, so a bare `engram` on PATH is not enough - we register the absolute path in Step 5).
+Both forms drop the `engram` binary at `~/.local/bin/engram`, which is what Claude Code's MCP launcher needs (it does not source your shell rc; Step 5 covers this - the by-hand route registers the absolute path, and the plugin route takes `ENGRAM_BIN`).
 
 Verify the install:
 
@@ -62,9 +61,17 @@ This creates:
 
 ## Step 3: Tell engram where to find the vault
 
-`engram init` scaffolds the vault directory + writes a per-vault `engram.config.yaml` INSIDE it. But `engram doctor` and `engram serve` need a separate USER-level config at `~/.config/engram/config.yaml` to know which vault(s) to mount on this machine. Two different files; both are required.
+`engram init` scaffolds the vault directory + writes a per-vault `engram.config.yaml` INSIDE it. But `engram doctor` and `engram serve` need a separate USER-level config at `~/.config/engram/config.yaml` to know which vault(s) to mount on this machine.
 
-Create the user-level config:
+When that file does not exist yet, `engram init` writes it for you, with the new vault
+mounted as `primary`, and prints the path it wrote. When the file already exists,
+`engram init` leaves it unchanged and prints the `vaults` entry to add by hand.
+`engram init --no-user-config` scaffolds the vault only. The file `engram init` writes
+holds just the `vaults` list; `default_user`, `log_level` and `log_format` are optional
+and you can add them by hand.
+
+If `engram init` did not print `Wrote ... mounting this vault as primary` and the file does
+not exist (an `engram` release older than this page does not write it), create it by hand:
 
 ```bash
 mkdir -p ~/.config/engram
@@ -155,6 +162,17 @@ first-time issues:
 
 ### Claude Code
 
+#### Recommended: the plugin
+
+```bash
+claude plugin marketplace add kpachhai/engram   # pii-allow:repo-url
+claude plugin install engram@engram
+```
+
+It registers the engram MCP server and the session-start brief (see [CLAUDE_CODE_HOOKS.md](CLAUDE_CODE_HOOKS.md)). It runs the first `engram` on Claude Code's PATH; if `/mcp` shows the server failed with "not on PATH", set `ENGRAM_BIN` under `env` in Claude Code's settings to the path `which engram` prints.
+
+#### Or: register the server by hand
+
 Register engram as a user-scope MCP server (available across all projects):
 
 ```bash
@@ -163,13 +181,28 @@ claude mcp add --scope user engram -- "$(which engram)" serve
 
 Confirm with `claude mcp list` - you should see an `engram:` line. Under the hood this writes to `~/.claude.json`; don't hand-edit that file - use the `claude mcp` CLI to add or remove servers. Passing the absolute path (`"$(which engram)"`) rather than the bare command matters because Claude Code launches MCP subprocesses with a stripped PATH that does not source your shell rc.
 
-Restart Claude Code. On the single-vault setup above you should see ten engram tools registered: `capture_thought`, `search_thoughts`, `list_thoughts`, `thought_stats`, `fetch`, `delete_thought`, `supersede_thought`, `link_thoughts`, `verify_thought`, `get_context`. Mounting a second vault adds no tools; see [MULTI_VAULT_SETUP.md](MULTI_VAULT_SETUP.md). engram itself calls no model; [MODEL_BOUNDARY.md](MODEL_BOUNDARY.md) says what reaches your client's.
+Pick one route, not both: the plugin and a hand registration each start their own engram server, so every engram tool would be offered twice.
+
+Restart Claude Code. On the single-vault setup above you should see twelve engram tools registered: `capture_thought`, `search_thoughts`, `list_thoughts`, `thought_stats`, `fetch`, `delete_thought`, `supersede_thought`, `link_thoughts`, `verify_thought`, `get_context`, `memory_files`, `search_collections`. Mounting a second vault adds no tools; see [MULTI_VAULT_SETUP.md](MULTI_VAULT_SETUP.md). engram itself calls no model; [MODEL_BOUNDARY.md](MODEL_BOUNDARY.md) says what reaches your client's.
 
 The first session has a small (~1-2s) spawn latency while engram boots its per-vault daemon and loads the embedding model. Subsequent concurrent Claude Code sessions on the same vault attach in milliseconds - you can run two or more sessions against the same vault simultaneously. See [DAEMON_MODE.md](DAEMON_MODE.md) for the operator-facing controls (`engram daemon status`, `engram daemon stop`, etc).
 
 ### Claude Desktop
 
-Same as Claude Code but the config lives at `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or the OS equivalent.
+Add engram to `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`; Windows: `%APPDATA%\Claude\claude_desktop_config.json`), inside its existing `mcpServers` object if it has one:
+
+```json
+{
+  "mcpServers": {
+    "engram": {
+      "command": "/absolute/path/to/engram",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+Replace `/absolute/path/to/engram` with what `which engram` prints; Claude Desktop starts the server without your shell's PATH, so a bare `engram` is not found. Restart Claude Desktop.
 
 ### Other MCP clients
 
@@ -242,7 +275,7 @@ Your Python's stdlib `sqlite3` was built without `--enable-loadable-sqlite-exten
 
 ```bash
 uv python install 3.11
-uv tool install --force "git+ssh://git@github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
+uv tool install --force "git+https://github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
 ```
 
 ### `engram serve` or `engram doctor` says "FTS5 ... is unavailable"

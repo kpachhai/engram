@@ -93,6 +93,7 @@ def _attach_daemon_log_handler(
         max_size_mb=config.daemon.log_max_size_mb,
         retention_days=config.daemon.log_retention_days,
         level=config.daemon.log_level,
+        log_format=config.log_format,
     )
     root = logging.getLogger()
     # Remove pre-existing stream handlers so daemon stdout/stderr stay clean.
@@ -103,6 +104,9 @@ def _attach_daemon_log_handler(
             root.removeHandler(h)
     root.addHandler(handler)
     root.setLevel(getattr(logging, config.daemon.log_level.upper(), logging.INFO))
+    logging.getLogger("engram").setLevel(
+        getattr(logging, config.daemon.log_level.upper(), logging.INFO)
+    )
     # Detach from the proxy's process group so signals sent to the proxy
     # (e.g., SIGTERM when the MCP client exits) don't reach the daemon.
     # Suppressed: setsid() fails if this process is already a session leader,

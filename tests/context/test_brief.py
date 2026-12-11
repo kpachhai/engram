@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Generator, Sequence
 from datetime import UTC, datetime, timedelta
@@ -179,6 +180,155 @@ def test_open_loops_drop_a_thought_once_a_resolution_links_to_it(vault: VaultSto
         links=[RecordedLink(to=closed.id, type="resolves")],
     )
     assert _section_ids(_brief(vault), "Open loops") == [str(open_item.id)]
+
+
+# === stale open loops ===
+
+
+def _summary(count: int, day: str, tiers: str = '["portable"]') -> str:
+    noun = "loop" if count == 1 else "loops"
+    return (
+        f"- {count} older open {noun} (Action Item, Parked) created before {day}: "
+        f'list_thoughts with filter prefix=["Action Item", "Parked"], unresolved=true, '
+        f"portability={tiers}, created_before={day}"
+    )
+
+
+def test_unset_open_max_age_leaves_the_brief_byte_identical(vault: VaultStorage) -> None:
+    new = _add(vault, "[Action Item] new loop", days_ago=1)
+    old = _add(vault, "[Parked] old loop", days_ago=90)
+    unset = _brief(vault)
+    assert set(_section_ids(unset, "Open loops")) == {str(new.id), str(old.id)}
+    assert "older open" not in unset.text
+    wide = _brief(vault, config=BriefConfig(open_max_age_days=36500))
+    assert wide.text == unset.text
+
+
+def test_loops_older_than_the_age_collapse_into_one_line(vault: VaultStorage) -> None:
+    recent = _add(vault, "[Action Item] ship the fix", days_ago=2)
+    for days in (40, 50, 60):
+        _add(vault, f"[Parked] old idea {days}", days_ago=days)
+    brief = _brief(vault, config=BriefConfig(open_max_age_days=30))
+    assert _section_ids(brief, "Open loops") == [str(recent.id)]
+    cutoff = (_NOW - timedelta(days=30)).date().isoformat()
+    assert _summary(3, cutoff) in brief.text.splitlines()
+    assert brief.included_ids == [str(recent.id)]
+    assert brief.omitted == 0
+    assert "engram: 1 thought," in brief.text
+
+
+def test_one_older_loop_uses_the_singular(vault: VaultStorage) -> None:
+    _add(vault, "[Action Item] ship the fix", days_ago=2)
+    _add(vault, "[Parked] old idea", days_ago=45)
+    brief = _brief(vault, config=BriefConfig(open_max_age_days=30))
+    assert "- 1 older open loop (" in brief.text
+    assert "older open loops" not in brief.text
+
+
+def test_a_loop_exactly_at_the_age_is_listed_not_collapsed(vault: VaultStorage) -> None:
+    aged = _add(vault, "[Action Item] thirty days old", days_ago=30)
+    at_cutoff = vault.capture(
+        content="[Parked] created at midnight",
+        embedding=_vec_b(),
+        created_at=datetime(2026, 9, 20, 0, 0, tzinfo=UTC),
+    )
+    vault.capture(
+        content="[Parked] created a second before midnight",
+        embedding=_vec_b(),
+        created_at=datetime(2026, 9, 19, 23, 59, 59, tzinfo=UTC),
+    )
+    brief = _brief(vault, config=BriefConfig(open_max_age_days=30))
+    assert set(_section_ids(brief, "Open loops")) == {str(aged.id), str(at_cutoff.id)}
+    assert (
+        "- 1 older open loop (Action Item, Parked) created before 2026-09-20: "
+        'list_thoughts with filter prefix=["Action Item", "Parked"], unresolved=true, '
+        'portability=["portable"], created_before=2026-09-20'
+    ) in brief.text.splitlines()
+
+
+def test_a_resolved_old_loop_is_not_counted(vault: VaultStorage) -> None:
+    _add(vault, "[Action Item] old and open", days_ago=60)
+    closed = _add(vault, "[Parked] old and closed", days_ago=70)
+    _add(
+        vault,
+        "[Resolution] closed it",
+        links=[RecordedLink(to=closed.id, type="resolves")],
+    )
+    brief = _brief(vault, config=BriefConfig(open_max_age_days=30))
+    assert _summary(1, "2026-09-20") in brief.text.splitlines()
+
+
+def _named_filter(line: str) -> Filter:
+    """The ``Filter`` the older-loops line tells a reader to pass to ``list_thoughts``."""
+    named = line.split("list_thoughts with filter ", 1)[1]
+    fields: dict[str, Any] = {}
+    for key, value in re.findall(r"(\w+)=(\[[^\]]*\]|[^,\s]+)", named):
+        fields[key] = json.loads(value) if value[0] == "[" or value == "true" else value
+    return Filter.model_validate(fields)
+
+
+@pytest.mark.parametrize("include_sensitive", [False, True])
+def test_the_older_loops_line_names_a_filter_that_lists_exactly_them(
+    vault: VaultStorage, include_sensitive: bool
+) -> None:
+    _add(vault, "[Action Item] old and open", days_ago=60)
+    _add(vault, "[Parked] old idea", days_ago=50)
+    _add(vault, "[Parked] old and sensitive", days_ago=45, portability="sensitive")
+    _add(vault, "[Action Item] old and blocked", days_ago=55, portability="block")
+    for days in (40, 70, 80):
+        _add(vault, f"[Lesson] old lesson {days}", days_ago=days)
+        _add(vault, f"[Decision] old decision {days}", days_ago=days)
+    brief = _brief(
+        vault, config=BriefConfig(open_max_age_days=30), include_sensitive=include_sensitive
+    )
+    line = next(line for line in brief.text.splitlines() if "older open" in line)
+    stated = int(line.split()[1])
+    assert stated == (3 if include_sensitive else 2)
+    _, total = vault.list_thoughts(
+        filter_=_named_filter(line), limit=0, offset=0, sort="updated_at_desc"
+    )
+    assert total == stated
+
+
+def test_only_old_loops_give_a_section_with_just_the_line(vault: VaultStorage) -> None:
+    _add(vault, "[Action Item] old one", days_ago=60)
+    _add(vault, "[Parked] old two", days_ago=60)
+    brief = _brief(vault, config=BriefConfig(open_max_age_days=30))
+    assert "## Open loops" in brief.text
+    assert _section_ids(brief, "Open loops") == []
+    assert _summary(2, "2026-09-20") in brief.text.splitlines()
+    assert brief.included_ids == []
+    assert brief.omitted == 0
+    assert brief.text.startswith("Memory brief from engram: 0 thoughts")
+
+
+def test_sensitive_old_loops_are_not_counted_by_default(vault: VaultStorage) -> None:
+    _add(vault, "[Parked] sensitive old loop", days_ago=60, portability="sensitive")
+    brief = _brief(vault, config=BriefConfig(open_max_age_days=30))
+    assert "older open" not in brief.text
+    assert "## Open loops" not in brief.text
+    shown = _brief(vault, config=BriefConfig(open_max_age_days=30), include_sensitive=True)
+    assert _summary(1, "2026-09-20", '["portable", "sensitive"]') in shown.text.splitlines()
+
+
+def test_no_count_and_no_line_when_open_max_is_zero(vault: VaultStorage) -> None:
+    _add(vault, "[Parked] old loop", days_ago=60)
+    brief = _brief(vault, config=BriefConfig(open_max=0, open_max_age_days=30))
+    assert "older open" not in brief.text
+    assert "## Open loops" not in brief.text
+
+
+def test_the_summary_line_respects_the_500_floor(vault: VaultStorage) -> None:
+    for index in range(20):
+        _add(vault, f"[Parked] old idea {index}", days_ago=40 + index)
+    for index in range(10):
+        _add(vault, f"[Action Item] {'todo ' * 90} {index}", days_ago=1 + index / 10)
+    config = BriefConfig(max_chars=500, per_item_chars=80, open_max_age_days=30)
+    brief = _brief(vault, config=config)
+    assert len(brief.text) <= 500
+    roomy = _brief(vault, config=config, max_chars=2000)
+    assert _summary(20, "2026-09-20") in roomy.text.splitlines()
+    assert len(roomy.text) <= 2000
 
 
 def test_recent_lists_only_the_window_newest_updated_first(vault: VaultStorage) -> None:
@@ -460,6 +610,7 @@ def test_a_zero_max_chars_argument_is_a_budget_not_unset(vault: VaultStorage) ->
         {"recent_max": -1},
         {"relevant_max": -1},
         {"recent_days": 0},
+        {"open_max_age_days": 0},
     ],
 )
 def test_brief_config_rejects_out_of_bounds_values(bad: dict[str, int]) -> None:

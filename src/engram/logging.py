@@ -15,7 +15,8 @@ Configuration is layered:
 Secret-shaped fields (``api_key``, ``access_token``, ``password``, ``authorization``,
 etc.) are redacted by a structlog processor before any
 renderer sees them. Redaction matches by key name (case-insensitive substring),
-not by value pattern.
+not by value pattern. Stdlib loggers under ``engram`` are rendered and redacted
+by the same pipeline, through :func:`stdlib_formatter`.
 """
 
 from __future__ import annotations
@@ -50,6 +51,21 @@ def _redact_secrets(
     return event_dict
 
 
+def _drop_formatter_attrs(
+    _logger: WrappedLogger,
+    _method_name: str,
+    event_dict: EventDict,
+) -> EventDict:
+    """Drop ``message`` and ``asctime``, which another handler's formatter set on the record.
+
+    stdlib refuses both names as ``extra=`` keys, so here they are only ever a copy of
+    the event or a second timestamp.
+    """
+    event_dict.pop("message", None)
+    event_dict.pop("asctime", None)
+    return event_dict
+
+
 def _resolve_level(level: str | int | None) -> int:
     """Coerce a level argument to the stdlib numeric level."""
     if level is None:
@@ -57,6 +73,49 @@ def _resolve_level(level: str | int | None) -> int:
     if isinstance(level, int):
         return level
     return getattr(stdlib_logging, str(level).upper(), stdlib_logging.INFO)
+
+
+def _resolve_format(log_format: str | None) -> str:
+    """Return the lowercased format name: the argument, ``ENGRAM_LOG_FORMAT``, then text."""
+    raw_format = (
+        log_format if log_format is not None else os.environ.get("ENGRAM_LOG_FORMAT", "text")
+    )
+    return raw_format.lower()
+
+
+def _renderer(resolved_format: str) -> structlog.types.Processor:
+    """Return the JSON renderer for ``"json"`` and the plain console renderer otherwise."""
+    if resolved_format == "json":
+        return structlog.processors.JSONRenderer()
+    return structlog.dev.ConsoleRenderer(colors=False)
+
+
+def stdlib_formatter(log_format: str | None = None) -> stdlib_logging.Formatter:
+    """Return a formatter that renders stdlib log records like engram's structlog lines.
+
+    Fields passed as ``extra=`` are kept, secret-shaped fields are redacted, and the
+    record is rendered as JSON for ``"json"`` or as plain text otherwise. ``None``
+    resolves from ``ENGRAM_LOG_FORMAT``, then ``"text"``.
+    """
+    return structlog.stdlib.ProcessorFormatter(
+        foreign_pre_chain=[
+            structlog.stdlib.add_log_level,
+            structlog.stdlib.add_logger_name,
+            structlog.stdlib.ExtraAdder(),
+            _drop_formatter_attrs,
+            structlog.processors.TimeStamper(fmt="iso", utc=True),
+            _redact_secrets,
+        ],
+        processors=[
+            structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            structlog.processors.format_exc_info,
+            _renderer(_resolve_format(log_format)),
+        ],
+    )
+
+
+class _EngramStderrHandler(stdlib_logging.StreamHandler):  # type: ignore[type-arg]
+    """The root stderr handler :func:`configure_logging` owns; replaced on each call."""
 
 
 def configure_logging(
@@ -77,15 +136,8 @@ def configure_logging(
             object per line). Defaults to ``ENGRAM_LOG_FORMAT`` env var, then ``"text"``.
     """
     numeric_level = _resolve_level(level)
-    raw_format = (
-        log_format if log_format is not None else os.environ.get("ENGRAM_LOG_FORMAT", "text")
-    )
-    resolved_format = raw_format.lower()
-
-    if resolved_format == "json":
-        renderer: structlog.types.Processor = structlog.processors.JSONRenderer()
-    else:
-        renderer = structlog.dev.ConsoleRenderer(colors=False)
+    resolved_format = _resolve_format(log_format)
+    renderer = _renderer(resolved_format)
 
     structlog.configure(
         processors=[
@@ -103,6 +155,17 @@ def configure_logging(
         cache_logger_on_first_use=False,
     )
 
+    root = stdlib_logging.getLogger()
+    for handler in list(root.handlers):
+        if isinstance(handler, _EngramStderrHandler):
+            root.removeHandler(handler)
+    stderr_handler = _EngramStderrHandler(sys.stderr)
+    stderr_handler.setFormatter(stdlib_formatter(resolved_format))
+    root.addHandler(stderr_handler)
+    # Only engram's own loggers follow the configured level; the root level is left
+    # alone so third-party INFO lines stay silent.
+    stdlib_logging.getLogger("engram").setLevel(numeric_level)
+
 
 def get_logger(name: str | None = None) -> Any:
     """Return a structlog bound logger.
@@ -114,4 +177,4 @@ def get_logger(name: str | None = None) -> Any:
     return structlog.get_logger(name)
 
 
-__all__ = ["configure_logging", "get_logger"]
+__all__ = ["configure_logging", "get_logger", "stdlib_formatter"]

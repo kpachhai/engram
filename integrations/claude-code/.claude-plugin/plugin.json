@@ -1,7 +1,7 @@
 {
   "name": "engram",
   "version": "1.0.1",
-  "description": "Local markdown memory for Claude Code: the engram MCP server, a memory brief at session start, a harvest of each session for review, and a weekly review you run by hand. Needs the engram command installed; nothing leaves your machine.",
+  "description": "Local markdown memory for Claude Code: the engram MCP server, a memory brief at session start, and a weekly review you run by hand. Needs the engram command installed; nothing leaves your machine.",
   "author": {
     "name": "engram contributors"
   },

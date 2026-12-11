@@ -99,7 +99,7 @@ def test_every_hook_and_the_server_run_an_executable_script_of_the_plugin() -> N
         event: [hook["command"] for group in groups for hook in group["hooks"]]
         for event, groups in hooks.items()
     }
-    assert set(commands) == {"SessionStart", "SessionEnd", "PreCompact"}
+    assert set(commands) == {"SessionStart"}
     server = _json(PLUGIN / ".mcp.json")["mcpServers"]["engram"]["command"]
     for command in [*chain.from_iterable(commands.values()), server]:
         script = _script(command)
@@ -107,7 +107,6 @@ def test_every_hook_and_the_server_run_an_executable_script_of_the_plugin() -> N
         assert script.is_file(), command
         assert os.access(script, os.X_OK), command
     assert {_script(c).name for c in commands["SessionStart"]} == {"engram-brief-hook"}
-    assert {_script(c).name for c in commands["PreCompact"]} == {"engram-harvest-hook"}
 
 
 def test_the_hook_timeouts_leave_room_for_the_commands_own_limits() -> None:
@@ -116,7 +115,40 @@ def test_the_hook_timeouts_leave_room_for_the_commands_own_limits() -> None:
         event: {hook["timeout"] for group in groups for hook in group["hooks"]}
         for event, groups in hooks.items()
     }
-    assert timeouts == {"SessionStart": {10}, "SessionEnd": {30}, "PreCompact": {30}}
+    assert timeouts == {"SessionStart": {10}}
+
+
+def test_the_plugin_does_not_harvest_by_default() -> None:
+    hooks_file = _json(PLUGIN / "hooks" / "hooks.json")
+    commands = [
+        hook["command"]
+        for groups in hooks_file["hooks"].values()
+        for group in groups
+        for hook in group["hooks"]
+    ]
+    assert all(_script(c).name != "engram-harvest-hook" for c in commands)
+    marketplace = _json(REPO / ".claude-plugin" / "marketplace.json")
+    descriptions = [
+        hooks_file["description"],
+        _json(PLUGIN / ".claude-plugin" / "plugin.json")["description"],
+        marketplace["plugins"][0]["description"],
+    ]
+    for text in descriptions:
+        assert "harvest of each session" not in text
+        assert "harvest of the transcript" not in text
+
+
+def test_the_manual_harvest_settings_stay_documented() -> None:
+    """Upgrading from a plugin that harvested must leave a documented way to keep harvesting."""
+    doc = (REPO / "docs" / "CLAUDE_CODE_HOOKS.md").read_text(encoding="utf-8")
+    section = doc.split("## Harvest each session when it ends", 1)[1]
+    block = re.search(r"```json\n(.*?)\n```", section, re.S)
+    assert block is not None
+    hooks = json.loads(block.group(1))["hooks"]
+    for event in ("SessionEnd", "PreCompact"):
+        (group,) = hooks[event]
+        assert group["hooks"][0]["command"] == "engram harvest scan --format claude-hook"
+    assert "does not register" in doc
 
 
 def test_the_weekly_review_skill_runs_only_when_the_user_asks() -> None:

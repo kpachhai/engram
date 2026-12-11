@@ -6,7 +6,7 @@
     {
       "name": "engram",
       "source": "./integrations/claude-code",
-      "description": "The engram MCP server, a memory brief at session start, a harvest of each session for review, and a weekly review you run by hand."
+      "description": "The engram MCP server, a memory brief at session start, and a weekly review you run by hand."
     }
   ]
 }

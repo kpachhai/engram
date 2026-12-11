@@ -437,7 +437,9 @@ fingerprint.
 parked work no `resolves` link closes), Recent (decisions and lessons updated
 lately) and Relevant (matches for a query), within a character budget. `block`
 thoughts never appear; `sensitive` ones only on request. The `brief:` block of
-the per-user config sets the prefixes, counts and budget.
+the per-user config sets the prefixes, counts and budget. With
+`brief.open_max_age_days` set, open loops older than that collapse into one
+counting line.
 
 The tool runs in the daemon over `VaultStorage` and embeds its query, so
 Relevant ranks by meaning when the embedder answers and by keyword when it does
@@ -515,9 +517,8 @@ interface the core defines:
   repeats another's name stops the harvest with an error naming it, rather than
   being skipped.
 - **The Claude Code plugin.** `integrations/claude-code/` packages the generic CLI
-  and MCP server for Claude Code: its `.mcp.json` runs `engram serve`, its hooks run
-  `engram brief` and `engram harvest scan`, and its `weekly-review` skill drives the
-  review commands. It holds only manifests and short shell scripts, ships in the
+  and MCP server for Claude Code: its `.mcp.json` runs `engram serve`, its one hook
+  runs `engram brief`, and its `weekly-review` skill drives the review commands. It holds only manifests and short shell scripts, ships in the
   git repository rather than the wheel, and is described in
   [CLAUDE_CODE_HOOKS.md](CLAUDE_CODE_HOOKS.md#install-the-claude-code-plugin).
 
@@ -528,7 +529,7 @@ checks both.
 
 ## No model calls
 
-engram calls no model. The ten MCP tools are deterministic, consolidation
+engram calls no model. engram's MCP tools are deterministic, consolidation
 reports contradiction candidates without judging them, and harvest extracts with
 fixed rules. The client's own model reads what engram returns and decides what
 to capture. The one model engram runs is the on-device embedder, whose weights

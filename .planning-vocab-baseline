@@ -4,7 +4,7 @@
 # Regenerate after a deliberate change:
 #   planning-vocab-ratchet.sh --write .
 # Keyed by content hash + path, never line number - see the script header.
-# patterns-sha1: 3998cee47d4159c0
+# patterns-sha1: c730b57729765420
 6ee38fb996c0254f	1	docs/TEAM_BRAIN_GUIDE.md
 7075b2dcca15f56a	1	.githooks/verify-gates.sh
 8def5b5478f2478c	1	uv.lock

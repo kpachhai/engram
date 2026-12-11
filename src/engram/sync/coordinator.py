@@ -25,6 +25,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from engram.config.models import SyncConfig
 from engram.errors import SyncError
 from engram.sync import gitops
 from engram.sync.gitops import (
@@ -165,6 +166,24 @@ class CoordinatorConfig:
     #: Override for the trusted-keys file location (test seam; None uses
     #: ``~/.config/engram/trusted-keys.yaml``).
     trusted_keys_path: Path | None = None
+
+
+def coordinator_config_from(sync: SyncConfig, *, force_push: bool = False) -> CoordinatorConfig:
+    """Build the coordinator tunables from a vault's sync settings."""
+    return CoordinatorConfig(
+        debounce_window_seconds=sync.debounce_window_seconds,
+        max_deferral_seconds=sync.max_deferral_seconds,
+        push_retry_count=sync.push_retry_count,
+        push_retry_backoff_seconds=sync.push_retry_backoff_seconds,
+        push_timeout_seconds=sync.push_timeout_seconds,
+        git_remote=sync.git_remote,
+        git_branch=sync.git_branch,
+        role=sync.role,
+        auto_commit_on_capture=sync.auto_commit_on_capture,
+        auto_push_on_capture=True if force_push else sync.auto_push_on_capture,
+        use_no_verify=sync.use_no_verify,
+        signed_pull_required=sync.signed_pull_required,
+    )
 
 
 def _safe_path_arg(path: Path, *, base: Path) -> str:
@@ -808,5 +827,6 @@ __all__ = [
     "SyncCoordinator",
     "SyncEvent",
     "SyncState",
+    "coordinator_config_from",
     "filter_engram_paths",
 ]

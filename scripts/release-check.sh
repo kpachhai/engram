@@ -108,7 +108,7 @@ smoke_one() {
     engram --version
     test "$(engram --version)" = "$(python -m engram --version)"
     engram daemon --help >/dev/null
-    engram init "$work/vault" >/dev/null
+    engram init --no-user-config "$work/vault" >/dev/null
 
     # Real MCP sessions, one per protocol version a client may offer. The
     # embedder is lazy, so this needs no model. 2025-06-18 is a fixed older

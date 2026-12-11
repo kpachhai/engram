@@ -190,7 +190,7 @@ def test_verify_gates_is_quiet_when_identity_patterns_load(tmp_path: Path) -> No
 
 
 @pytest.mark.skipif(shutil.which("jq") is None, reason="identity patterns need jq")
-def test_pii_scan_reads_employer_from_identity_file_only(tmp_path: Path) -> None:
+def test_pii_scan_reads_employer_brands_from_identity_file_only(tmp_path: Path) -> None:
     """The employer brand is an identity field, never a committed pattern."""
     root = _sandbox(tmp_path)
     conf = (root / ".githooks" / "pii-patterns.conf").read_text(encoding="utf-8")
@@ -201,9 +201,11 @@ def test_pii_scan_reads_employer_from_identity_file_only(tmp_path: Path) -> None
     ], "pii-patterns.conf lists a bare word; brand names belong in identity.json"
 
     identity = root / "identity.json"
-    identity.write_text('{"employer": "Acme"}\n', encoding="utf-8")
+    identity.write_text('{"employer_brands": ["Acme", "Widgetco"]}\n', encoding="utf-8")
     planted = root / "planted.md"
     planted.write_text("built on the acme-sdk\n", encoding="utf-8")
+    second = root / "second.md"
+    second.write_text("Widgetco shipped it\n", encoding="utf-8")
     clean = root / "clean.md"
     clean.write_text("built on the standard library\n", encoding="utf-8")
 
@@ -222,8 +224,41 @@ def test_pii_scan_reads_employer_from_identity_file_only(tmp_path: Path) -> None
         ).returncode
 
     assert scan(planted, identity) == 1
+    assert scan(second, identity) == 1
     assert scan(clean, identity) == 0
     assert scan(planted, root / "no-such-identity.json") == 0
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="identity keys need jq")
+def test_verify_gates_warns_when_identity_file_has_only_the_legacy_employer_key(
+    tmp_path: Path,
+) -> None:
+    root = _sandbox(tmp_path)
+    legacy = root / "legacy.json"
+    legacy.write_text('{"employer": "Acme"}\n', encoding="utf-8")
+    current = root / "current.json"
+    current.write_text('{"employer_brands": ["Acme"]}\n', encoding="utf-8")
+
+    def run_with(identity: Path) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(  # noqa: S603 - test-only, controlled args
+            [BASH, str(root / ".githooks" / "verify-gates.sh")],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            stdin=subprocess.DEVNULL,
+            env={
+                "PATH": "/usr/local/bin:/usr/bin:/bin",
+                "HOME": str(root),
+                "PII_IDENTITY_FILE": str(identity),
+            },
+        )
+
+    warned = run_with(legacy)
+    assert warned.returncode == 0, warned.stdout + warned.stderr
+    assert "no 'employer_brands'" in warned.stdout
+    quiet = run_with(current)
+    assert quiet.returncode == 0, quiet.stdout + quiet.stderr
+    assert "no 'employer_brands'" not in quiet.stdout
 
 
 def _run_script(root: Path, script: str, *args: str) -> subprocess.CompletedProcess[str]:
@@ -239,6 +274,31 @@ def _run_script(root: Path, script: str, *args: str) -> subprocess.CompletedProc
             "PII_IDENTITY_FILE": str(root / "no-such-identity.json"),
         },
     )
+
+
+def _ratchet_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "ratchet-repo"
+    repo.mkdir()
+    subprocess.run([GIT, "-C", str(repo), "init", "-q"], check=True)  # noqa: S603
+    planted = "# Phase 3: planted\nx = 1\n"  # vocab-allow: planted test fixture
+    (repo / "a.py").write_text(planted, encoding="utf-8")
+    subprocess.run([GIT, "-C", str(repo), "add", "-A"], check=True)  # noqa: S603
+    return repo
+
+
+def test_ratchet_fails_when_the_scanner_cannot_run(tmp_path: Path) -> None:
+    """Characterisation test: it passes before the re-vendor too.
+
+    It pins that the vendored ratchet keeps failing on a scanner that cannot run.
+    """
+    root = _sandbox(tmp_path)
+    (root / ".githooks" / "planning-vocab-scan.sh").write_text(
+        "#!/usr/bin/env bash\nexit 2\n", encoding="utf-8"
+    )
+    repo = _ratchet_repo(tmp_path)
+    result = _run_script(root, "planning-vocab-ratchet.sh", "--check", str(repo))
+    assert result.returncode != 0
+    assert "refusing to treat an unscanned repo as clean" in result.stderr
 
 
 def test_revendor_reproduces_the_committed_lockfile(tmp_path: Path) -> None:
@@ -345,7 +405,7 @@ def _upstream(tmp_path: Path) -> Path:
 
 
 def test_revendor_help_prints_the_header_comment_and_changes_nothing(tmp_path: Path) -> None:
-    """``--help`` is ``sed -n '2,15p' "$0"``, so the usage text is a line range.
+    """``--help`` is ``sed -n '2,17p' "$0"``, so the usage text is a line range.
 
     Nothing binds that range to the comment block it means to print: inserting
     a line above it slides ``set -uo pipefail`` into the help output and drops
@@ -376,8 +436,17 @@ def test_revendor_help_prints_the_header_comment_and_changes_nothing(tmp_path: P
         (["--source"], "--source needs a directory"),
         ([], "no source directory"),
         (["--source="], "no source directory"),
+        (["--source", "x", "--manifest"], "--manifest needs a file"),
+        (["--source", "x", "--manifest="], "--manifest needs a file"),
     ],
-    ids=["stray-argument", "dangling-flag", "nothing-at-all", "empty-inline-value"],
+    ids=[
+        "stray-argument",
+        "dangling-flag",
+        "nothing-at-all",
+        "empty-inline-value",
+        "dangling-manifest",
+        "empty-inline-manifest",
+    ],
 )
 def test_revendor_refuses_a_bad_invocation_without_touching_the_tree(
     tmp_path: Path, argv: list[str], expected: str
@@ -396,6 +465,148 @@ def test_revendor_refuses_a_bad_invocation_without_touching_the_tree(
     assert result.returncode == 2
     assert expected in result.stderr
     assert result.stdout == ""
+    assert _snapshot(root) == before
+
+
+def _chezmoi_upstream(tmp_path: Path) -> Path:
+    """The vendored set under chezmoi source names: *.sh gain an executable_ prefix."""
+    src = _upstream(tmp_path)
+    for path in list(src.iterdir()):
+        if path.suffix == ".sh":
+            path.rename(src / f"executable_{path.name}")
+    return src
+
+
+def _manifest_for(src: Path, target: Path) -> Path:
+    lines = ["# scanner hashes"]
+    for path in sorted(src.iterdir()):
+        digest = subprocess.run(  # noqa: S603 - test-only, controlled args
+            [SHASUM, "-a", "256", str(path)], capture_output=True, text=True, check=True
+        ).stdout.split()[0]
+        lines.append(f"{digest}  scripts/{path.name}")
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return target
+
+
+def test_revendor_takes_chezmoi_executable_names(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    (root / ".githooks" / "vendor.lock").write_text("# emptied\n", encoding="utf-8")
+    result = _revendor(root, "--source", str(_chezmoi_upstream(tmp_path)))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (root / ".githooks" / "vendor.lock").read_text() == (
+        GITHOOKS / "vendor.lock"
+    ).read_text()
+    for name in _vendored_names():
+        assert (root / ".githooks" / name).read_bytes() == (GITHOOKS / name).read_bytes()
+
+
+def test_revendor_prefers_the_plain_name_over_the_executable_name(tmp_path: Path) -> None:
+    """Characterisation test: it passes before the change too.
+
+    Before the change only the plain name was read; this pins that the plain
+    name keeps winning once the executable_ fallback exists.
+    """
+    root = _sandbox(tmp_path)
+    src = _upstream(tmp_path)
+    (src / "executable_pii-scan.sh").write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    result = _revendor(root, "--source", str(src))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (root / ".githooks" / "pii-scan.sh").read_bytes() == (
+        GITHOOKS / "pii-scan.sh"
+    ).read_bytes()
+
+
+def test_revendor_accepts_a_manifest_that_lists_every_source_hash(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    src = _chezmoi_upstream(tmp_path)
+    manifest = _manifest_for(src, tmp_path / "scanners.lock")
+    result = _revendor(root, "--source", str(src), "--manifest", str(manifest))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "verify-gates: OK" in result.stdout
+
+
+def test_revendor_refuses_a_source_file_the_manifest_does_not_list(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    src = _chezmoi_upstream(tmp_path)
+    manifest = _manifest_for(src, tmp_path / "scanners.lock")
+    with (src / "executable_pii-scan.sh").open("a", encoding="utf-8") as handle:
+        handle.write("# drifted after the manifest was written\n")
+    before = _snapshot(root)
+    result = _revendor(root, "--source", str(src), "--manifest", str(manifest))
+    assert result.returncode == 2
+    assert "not in manifest: pii-scan.sh" in result.stderr
+    assert _snapshot(root) == before
+
+
+def test_revendor_copies_a_name_the_manifest_does_not_list_and_says_so(tmp_path: Path) -> None:
+    """The manifest pins names it lists; a vendored name it leaves out is copied, never silently."""
+    root = _sandbox(tmp_path)
+    src = _chezmoi_upstream(tmp_path)
+    manifest = _manifest_for(src, tmp_path / "scanners.lock")
+    lines = manifest.read_text(encoding="utf-8").splitlines()
+    kept = [line for line in lines if not line.endswith("/executable_project-contracts-check.sh")]
+    assert len(kept) == len(lines) - 1
+    manifest.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    result = _revendor(root, "--source", str(src), "--manifest", str(manifest))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "revendor: not pinned by the manifest: project-contracts-check.sh" in result.stderr
+    assert "not pinned by the manifest: pii-scan.sh" not in result.stderr
+    assert "verify-gates: OK" in result.stdout
+
+
+def test_revendor_refuses_a_listed_name_whose_digest_belongs_to_another_name(
+    tmp_path: Path,
+) -> None:
+    """A digest the manifest lists for one name does not vouch for a different name."""
+    root = _sandbox(tmp_path)
+    src = _chezmoi_upstream(tmp_path)
+    manifest = _manifest_for(src, tmp_path / "scanners.lock")
+    shutil.copy(src / "pii-patterns.conf", src / "executable_pii-scan.sh")
+    before = _snapshot(root)
+    result = _revendor(root, "--source", str(src), "--manifest", str(manifest))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "not in manifest: pii-scan.sh" in result.stderr
+    assert _snapshot(root) == before
+
+
+def test_revendor_refuses_a_manifest_that_lists_no_hashes(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    manifest = tmp_path / "scanners.lock"
+    manifest.write_text("# nothing pinned\n\n", encoding="utf-8")
+    before = _snapshot(root)
+    result = _revendor(root, "--source", str(_upstream(tmp_path)), "--manifest", str(manifest))
+    assert result.returncode == 2
+    assert "manifest lists no hashes" in result.stderr
+    assert _snapshot(root) == before
+
+
+def test_revendor_refuses_a_manifest_that_pins_none_of_the_vendored_files(
+    tmp_path: Path,
+) -> None:
+    """Valid hashes that name no vendored file pin nothing, so the re-vendor refuses."""
+    root = _sandbox(tmp_path)
+    src = _chezmoi_upstream(tmp_path)
+    manifest = _manifest_for(src, tmp_path / "scanners.lock")
+    hash_only = [
+        line.split()[0] if line and not line.startswith("#") else line
+        for line in manifest.read_text(encoding="utf-8").splitlines()
+    ]
+    manifest.write_text("\n".join(hash_only) + "\n", encoding="utf-8")
+    before = _snapshot(root)
+    result = _revendor(root, "--source", str(src), "--manifest", str(manifest))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "manifest pins none of the vendored files" in result.stderr
+    assert _snapshot(root) == before
+
+
+def test_revendor_refuses_a_manifest_that_does_not_exist(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    before = _snapshot(root)
+    result = _revendor(
+        root, "--source", str(_upstream(tmp_path)), "--manifest", str(tmp_path / "absent.lock")
+    )
+    assert result.returncode == 2
+    assert "manifest does not exist" in result.stderr
     assert _snapshot(root) == before
 
 

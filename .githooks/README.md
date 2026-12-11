@@ -12,7 +12,7 @@ fresh clone has working gates with nothing to fetch and nothing to configure.
 
 You do not need the upstream, and you do not need to re-vendor anything. The
 copies in this directory are what runs, `./.githooks/verify-gates.sh` checks
-them, and CI runs the same check on every push.
+them, and `scripts/release-check.sh` runs the same check before a release.
 
 If a gate is wrong - a false positive you cannot mark, a pattern that should
 exist, a bug in a scanner - open an issue describing the behaviour rather than
@@ -38,8 +38,24 @@ the vendored set, re-pins `vendor.lock`, and runs the verifier:
 # or: ENGRAM_GATE_SOURCE_DIR=/path/to/gate/scripts ./.githooks/revendor.sh
 ```
 
+A source directory may keep the scripts under their chezmoi source names: when
+`<name>` is not there, `executable_<name>` is used, and the plain name wins when
+both exist. Pass `--manifest /path/to/scanners.lock` to check the source against
+a hash manifest before anything is copied. Each non-comment line is a sha256 and
+a file name (a leading directory and an `executable_` prefix are ignored). The
+re-vendor refuses unless every vendored name the manifest lists hashes to its
+line; a vendored name the manifest does not list is still copied, and the
+re-vendor prints `revendor: not pinned by the manifest: <name>` for it:
+
+```sh
+./.githooks/revendor.sh --source /path/to/gate/scripts --manifest /path/to/scanners.lock
+```
+
 It refuses rather than half-applying: a source directory that does not exist, or
-that is missing any file in the vendored set, exits 2 having copied nothing.
+that is missing any file in the vendored set, exits 2 having copied nothing. So
+does a manifest that does not exist, lists no hashes, names none of the vendored
+files (hash-only lines included), or lists a hash that differs from the source
+file of that name.
 
 ## `vendor.lock`
 
@@ -74,23 +90,20 @@ loaded. Those come from a machine-local file (`~/.config/devkit/identity.json`)
 that only the maintainer has; on a fork and in CI the scan runs on structural
 patterns alone - paths, keys, emails by shape - and says so rather than
 reporting a full pass. The file's fields are `full_name`, `email_personal`,
-`email_work`, `github_username` and `employer`. The employer brand lives there
-and not in `pii-patterns.conf`, because a committed pattern file naming the
-employer is itself the leak; the scan matches it in its own case and in lower
-case.
+`email_work`, `github_username` and `employer_brands` (a list of brand names). The
+employer brands live there and not in `pii-patterns.conf`, because a committed
+pattern file naming the employer is itself the leak; the scan matches brands
+case-insensitively.
 
 ## Known gate gap (2026-08-25)
 
-`planning-vocab-ratchet.sh` discards the scanner's exit status
-(`bash "$SCAN" ... 2>/dev/null || true`), so a scanner that crashed or produced
-nothing reports `no new findings (0 total, all baselined)` and exits 0 - the same
-line and the same status as a clean tree. Its awk comparison has a second edge:
-an empty baseline file makes it read the current findings as the baseline, so a
-repo with no accepted debt is not checked at all.
+`planning-vocab-ratchet.sh` has one edge in its awk comparison: a baseline file
+that keeps its header but lists no findings makes it read the current findings as
+the baseline, so a repo with no accepted debt is not checked at all, and the
+ratchet prints `no new findings` and exits 0.
 
-Both are in a vendored file, so the fix is upstream and then a re-vendor; open an
-issue rather than editing the copy here. Until then two first-party controls stand
-in: `verify-gates.sh` plants an unbaselined finding and requires the ratchet to
-flag it, and the CI ratchet step refuses a run that reports zero findings against
-a baseline that pins some. Delete this section when the vendored copy fails on its
-own scanner's status and on a vacuous comparison.
+It is in a vendored file, so the fix is upstream and then a re-vendor; open an
+issue rather than editing the copy here. Until then `verify-gates.sh` keeps its
+probe baseline non-empty and plants an unbaselined finding that the ratchet must
+flag. Delete this section when the vendored copy flags findings against a baseline
+with no entries.

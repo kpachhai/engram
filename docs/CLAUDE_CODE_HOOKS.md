@@ -1,4 +1,4 @@
-# Claude Code hooks: a memory brief at session start, a harvest at session end
+# Claude Code hooks: a memory brief at session start, and an optional harvest
 
 `engram brief` prints a short memory brief: the thoughts a session should know about
 before you type anything. As a Claude Code `SessionStart` hook it puts that brief at the top
@@ -7,26 +7,27 @@ decisions instead of an empty context. The MCP tool `get_context` returns the sa
 client that asks for it.
 
 `engram harvest scan` works the other end of the session: as a `SessionEnd` and `PreCompact`
-hook it reads the session's transcript and proposes the thoughts it finds there for review. See
-[Harvest each session when it ends](#harvest-each-session-when-it-ends).
+hook it reads the session's transcript and proposes the thoughts it finds there for review. It
+is off by default, and the plugin does not register it;
+[Harvest each session when it ends](#harvest-each-session-when-it-ends) shows the two settings
+that turn it on.
 
 ## Install the Claude Code plugin
 
-The plugin in `integrations/claude-code/` sets up everything on this page in one step: the
-engram MCP server, the brief at `SessionStart`, the harvest at `SessionEnd` and `PreCompact`,
-and a `/engram:weekly-review` skill. It is packaging only. Each part runs the `engram`
-command you installed, with the same options this page describes, so the plugin adds no
-behaviour of its own and needs no network.
+The plugin in `integrations/claude-code/` sets up three things in one step: the
+engram MCP server, the brief at `SessionStart` and a `/engram:weekly-review` skill. It is
+packaging only. Each part runs the `engram` command you installed, with the same options this
+page describes, so the plugin adds no behaviour of its own and needs no network.
 
-Install engram first (see the Install section of the README), then in Claude Code:
+Install engram first (see the Install section of the README), then from a shell:
 
-```text
-/plugin marketplace add <owner>/engram
-/plugin install engram@engram
+```bash
+claude plugin marketplace add kpachhai/engram   # pii-allow:repo-url
+claude plugin install engram@engram
 ```
 
-`<owner>/engram` is the GitHub repository you install from; a local clone works too
-(`/plugin marketplace add /path/to/engram`). The marketplace file is
+Inside Claude Code, `/plugin marketplace add` and `/plugin install` do the same. A local clone
+works too (`claude plugin marketplace add /path/to/engram`). The marketplace file is
 `.claude-plugin/marketplace.json` at the repository root.
 
 Three environment variables, read by the plugin's scripts only, adjust it:
@@ -42,8 +43,6 @@ if memory were empty:
 
 - the `SessionStart` hook still exits 0, and tells both you and the model that engram memory
   is unavailable this session and why, so the model does not assume earlier memories exist;
-- the harvest hook exits 1 with one line naming the problem, which Claude Code shows without
-  blocking the session;
 - the MCP server's launcher exits 127, so the server shows as failed in `/mcp`.
 
 The weekly review never starts on its own: its skill sets `disable-model-invocation`, so
@@ -52,7 +51,8 @@ it runs only when you type `/engram:weekly-review`. It walks the pending harvest
 name for `engram harvest propose`, runs `engram consolidate` as a report, and finishes with
 `engram doctor --strict`.
 
-If you use the plugin, leave out the settings below; both would run each hook twice.
+If you use the plugin, leave out the `SessionStart` setting below, or the brief runs twice. The
+harvest settings are how you turn harvest on, with or without the plugin.
 
 ## What the brief contains
 
@@ -80,6 +80,14 @@ Memory brief from engram: 2 thoughts, about 53 tokens, as of 2026-10-20. Full te
 - [Action Item] Write the migration notes for the index change. (id 01a15363-9e80-7b41-8e07-a9c3d2f60e91, 2026-10-19)
 ```
 
+With `open_max_age_days` set, open loops created before the day that many days ago (from
+midnight UTC) leave the list, and Open loops ends with one line that counts them and says how
+to list them:
+
+```text
+- 3 older open loops (Action Item, Parked) created before 2026-09-20: list_thoughts with filter prefix=["Action Item", "Parked"], unresolved=true, portability=["portable"], created_before=2026-09-20
+```
+
 When harvest proposals wait for review, the header gains a second line with their count:
 
 ```text
@@ -91,6 +99,12 @@ is one line. See [HARVEST.md](HARVEST.md).
 
 The whole brief, header included, stays within a character budget: 6000 by default. The
 thoughts that do not fit are left out from the end; `--format json` counts them as `omitted`.
+
+A `[Resolution]` capture that carries no `resolves` link returns `resolve_candidates`: the open
+loops in the same vault that nothing resolves yet (the brief's open-loop prefixes and
+`Friction`), closest first. Linking one with
+`link_thoughts(from_id=<resolution id>, to_id=<candidate id>, link_type="resolves")` closes it,
+and it leaves the brief's Open loops.
 
 ## Privacy default
 
@@ -188,6 +202,7 @@ brief:
   core_per_prefix: 3
   open_prefixes: [Action Item, Parked]
   open_max: 6
+  open_max_age_days: null   # collapse open loops older than this many days into one line
   recent_prefixes: [Decision, Lesson, Friction, Resolution]
   recent_days: 14
   recent_max: 8
@@ -215,7 +230,7 @@ The MCP tool is described in the [README](../README.md) and in
 and before its context is compacted, and writes the thoughts it proposes to a review report.
 Nothing is captured until you apply the proposals; [HARVEST.md](HARVEST.md) covers the review.
 
-Add this to `~/.claude/settings.json`, beside the `SessionStart` entry:
+Add this to `~/.claude/settings.json`, beside the `SessionStart` entry if you added that by hand:
 
 ```json
 {
@@ -244,7 +259,10 @@ With `--format claude-hook` the command:
 
 The `timeout` of 30 seconds gives a long transcript time to finish; a transcript that outruns
 it is finished by a manual `engram harvest scan <file>`. `--vault <name>` and
-`--config <path>` select another vault here as they do for `engram brief`.
+`--config <path>` select another vault here as they do for `engram brief`. If you use the
+plugin and set `ENGRAM_VAULT`, `ENGRAM_CONFIG` or `ENGRAM_BIN` for it, repeat the same choice
+on these two commands (`--vault`, `--config`, or the absolute path): hand-added hooks do not
+read the plugin's variables.
 
 Try it by hand:
 

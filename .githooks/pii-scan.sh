@@ -6,8 +6,8 @@
 #      (committed, public, machine-shared).
 #   2. ~/.config/devkit/identity.json - dynamic identity-specific patterns
 #      (gitignored, machine-local). Adds literal-string regexes for the
-#      user's full_name, email_personal, email_work, github_username and
-#      employer (the employer also in lower case).
+#      user's full_name, email_personal, email_work, github_username, and
+#      each entry of the employer_brands array.
 #
 # When identity.json is missing, only structural patterns are used.
 #
@@ -61,7 +61,19 @@ while IFS= read -r line; do
   patterns+=("$trimmed")
 done < "$PATTERNS_FILE"
 
-# Structural-only pattern set (conf patterns, before identity values are added).
+# Employer brands come from identity.json, so the committed conf never names one.
+# They are structural, not identity: a manifest author line may carry the
+# maintainer's name but never a brand, so they load before structural_pattern is
+# taken. An identity.json without the key (CI, an older file) adds nothing.
+if [[ -f "$IDENTITY_FILE" ]] && command -v jq >/dev/null 2>&1; then
+  while IFS= read -r value; do
+    [[ -z "$value" ]] && continue
+    patterns+=("$(printf '%s' "$value" | sed -e 's/[][\\\/.*^$?+|(){}]/\\&/g')")
+  done < <(jq -r '(.employer_brands // []) | if type == "array" then .[] else . end | strings' "$IDENTITY_FILE" 2>/dev/null || true)
+fi
+
+# Structural-only pattern set (conf patterns and employer brands, before the
+# identity values are added).
 # Used to keep manifest author lines honest: the maintainer's name/email is
 # allowed there, but paths, employer brands, and keys are not.
 # `${patterns[*]:-}` not `${patterns[*]}`: /usr/bin/env bash here is GNU bash
@@ -77,20 +89,15 @@ structural_pattern="$(IFS='|'; echo "${patterns[*]:-}")"
 # keeps only structural ones. That is a large, invisible capability loss in a
 # gate whose whole job is catching exactly those strings, so say so.
 if [[ -f "$IDENTITY_FILE" ]] && ! command -v jq >/dev/null 2>&1; then
-  echo "pii-scan: jq not found - identity patterns (name, emails, username, employer) are NOT loaded; structural patterns only." >&2
+  echo "pii-scan: jq not found - identity patterns (name, emails, username) are NOT loaded; structural patterns only." >&2
 fi
 if [[ -f "$IDENTITY_FILE" ]] && command -v jq >/dev/null 2>&1; then
-  for field in full_name email_personal email_work github_username employer; do
+  for field in full_name email_personal email_work github_username; do
     value="$(jq -r ".${field} // empty" "$IDENTITY_FILE" 2>/dev/null || true)"
     [[ -z "$value" || "$value" == "null" ]] && continue
     # Escape ERE metacharacters: . [ ] ( ) { } | + * ? ^ $ \ /
     escaped="$(printf '%s' "$value" | sed -e 's/[][\\\/.*^$?+|(){}]/\\&/g')"
     patterns+=("$escaped")
-    # A brand name appears in either case in prose ("Acme", "acme-sdk").
-    if [[ "$field" == employer ]]; then
-      lowered="$(printf '%s' "$escaped" | tr '[:upper:]' '[:lower:]')"
-      [[ "$lowered" != "$escaped" ]] && patterns+=("$lowered")
-    fi
   done
 fi
 
@@ -218,12 +225,15 @@ content_of() {
 }
 
 found=0
+# Named paths that are not regular files (a directory, a stale path). Skipped,
+# but when nothing else was read that is a wiring failure, not a clean scan.
+not_files=0
 # Counted AFTER the skip arms below, so this is what was really read rather than
 # what the caller listed. The pass line prints it: a checker that reports success
 # without saying how much it examined cannot show that its own scope narrowed.
 scanned=0
 for f in "${files[@]}"; do
-  [[ "$STAGED" -eq 1 || -f "$f" ]] || continue
+  [[ "$STAGED" -eq 1 || -f "$f" ]] || { not_files=$((not_files + 1)); continue; }
   # Auto-skip pattern definition files and the scanner itself (self-reference loop).
   case "$f" in
     *pii-patterns.conf|*pii-scan.sh) continue ;;
@@ -297,6 +307,17 @@ for f in "${files[@]}"; do
           printf '%s' "$m" | grep -qE "$structural_pattern" || continue
         fi ;;
     esac
+    # A package.json dependency installed from GitHub names its owner by
+    # necessity ("dep": "github:<owner>/<repo>#<ref>"), the same self-reference
+    # as a repository URL. Exempt only a line whose whole value has that shape;
+    # structural PII still flags, and so does a 40-hex commit as the ref (the
+    # fingerprint rule cannot tell it from a key), so pin such a dependency by tag.
+    case "$f" in
+      package.json|*/package.json)
+        if printf '%s' "$m" | grep -qE '^[0-9]+:[[:space:]]*"[^"]+"[[:space:]]*:[[:space:]]*"github:[A-Za-z0-9._-]+/[A-Za-z0-9._-]+#[A-Za-z0-9._/-]+",?[[:space:]]*$'; then
+          printf '%s' "$m" | grep -qE "$structural_pattern" || continue
+        fi ;;
+    esac
     printf '%s:%s\n' "$f" "$m"
     found=1
   done <<< "$matches"
@@ -314,6 +335,11 @@ add a 'pii-allow:<reason>' marker comment on that line.
 Bypass once (rarely correct): git commit --no-verify
 EOF
   exit 1
+fi
+
+if [[ "$scanned" -eq 0 && "$not_files" -gt 0 ]]; then
+  echo "pii-scan: 0 files scanned - ${not_files} named path(s) are not regular files (a directory or a missing file); pass files, e.g. git ls-files <dir> | pii-scan.sh" >&2
+  exit 2
 fi
 
 echo "pii-scan: 0 matches across ${scanned} file(s) scanned, ${#patterns[@]} pattern(s) loaded."

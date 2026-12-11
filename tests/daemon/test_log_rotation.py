@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from pathlib import Path
@@ -91,3 +92,32 @@ def test_handler_subclasses_rotating_file_handler(tmp_path: Path) -> None:
     )
     assert isinstance(handler, EngramRotatingHandler)
     assert handler.retention_days == 7
+
+
+def test_daemon_file_handler_redacts_and_renders_json(
+    tmp_path: Path, isolated_logger: logging.Logger
+) -> None:
+    log_path = tmp_path / "engram.log"
+    handler = configure_log_rotation(
+        log_path, max_size_mb=10, retention_days=7, level="INFO", log_format="json"
+    )
+    isolated_logger.addHandler(handler)
+    isolated_logger.info("daemon_event", extra={"access_token": "tok-leak-3"})
+    handler.flush()
+    text = log_path.read_text(encoding="utf-8")
+    assert "tok-leak-3" not in text
+    assert json.loads(text.strip().splitlines()[-1])["access_token"] == "<redacted>"
+
+
+def test_daemon_file_handler_text_format_redacts(
+    tmp_path: Path, isolated_logger: logging.Logger
+) -> None:
+    log_path = tmp_path / "engram.log"
+    handler = configure_log_rotation(log_path, max_size_mb=10, retention_days=7, level="INFO")
+    isolated_logger.addHandler(handler)
+    isolated_logger.info("daemon_text_event", extra={"password": "hunter2-leak"})
+    handler.flush()
+    text = log_path.read_text(encoding="utf-8")
+    assert "daemon_text_event" in text
+    assert "hunter2-leak" not in text
+    assert "password=<redacted>" in text

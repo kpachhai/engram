@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import atexit
+import logging
 import os
 import tempfile
 from collections.abc import Iterator
@@ -32,6 +33,7 @@ import pytest
 from engram.config import loader as loader_module
 from engram.embedding.fastembed import MODEL_DIR_ENV
 from engram.harvest import HarvestReport, Proposal, new_report_id, write_report
+from engram.logging import _EngramStderrHandler
 from tests._offline import engram_offline_guard as offline_guard
 
 #: Git reads no global or system config file under these. Each test configures the
@@ -96,6 +98,22 @@ def _offline(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) ->
             + child,
             pytrace=False,
         )
+
+
+@pytest.fixture(autouse=True)
+def _drop_engram_stderr_handler() -> Iterator[None]:
+    """Remove the root stderr handler ``configure_logging`` attaches, after each test.
+
+    The handler holds the ``sys.stderr`` of the test that configured it. Left on the root
+    logger, it would write to that closed capture stream in later tests and print
+    ``--- Logging error ---``. The ``engram`` logger level is reset for the same reason.
+    """
+    yield
+    root = logging.getLogger()
+    for handler in list(root.handlers):
+        if isinstance(handler, _EngramStderrHandler):
+            root.removeHandler(handler)
+    logging.getLogger("engram").setLevel(logging.NOTSET)
 
 
 @pytest.fixture(autouse=True)

@@ -60,6 +60,8 @@ def _tracked_text_files() -> list[str]:
             continue  # vendored gate scripts; their allowlists name the directory
         if path == _SELF:
             continue  # this file spells out the patterns it looks for
+        if not (REPO_ROOT / path).is_file():
+            continue  # deleted in the working tree, still listed by the index
         if path.endswith((".md", ".py", ".yaml", ".yml", ".toml")):
             keep.append(path)
     return keep
@@ -145,6 +147,8 @@ def test_examples_do_not_name_a_private_repo() -> None:
     for rel in tracked:
         if rel == _SELF or not rel.endswith((".md", ".py", ".yaml", ".yml", ".toml")):
             continue
+        if not (REPO_ROOT / rel).is_file():
+            continue  # deleted in the working tree, still listed by the index
         text = (REPO_ROOT / rel).read_text(encoding="utf-8", errors="replace")
         for lineno, line in enumerate(text.splitlines(), 1):
             if any(pattern.search(line) for pattern in _PRIVATE_REPO_NAMES):

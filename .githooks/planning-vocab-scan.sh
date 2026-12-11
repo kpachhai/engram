@@ -22,7 +22,7 @@
 #   - CHANGELOG.md / CHANGELOG-*.md  (release headers legitimately reference versions)
 #   - .git/*                         (commit messages legitimately reference phases)
 #   - docs/superpowers/*             (planning artifacts, typically gitignored)
-#   - workspace/*-meta/*             (idea-forge retrospectives, intentional)
+#   - workspace/*-meta/*             (audit retrospectives, intentional)
 #   - node_modules/*, .venv/*, dist/*, build/*  (vendored / built)
 #
 # Exit codes:

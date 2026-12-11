@@ -149,6 +149,11 @@ def ensure_user_config_dir() -> Path:
     return _USER_CONFIG_DIR
 
 
+def user_config_file() -> Path:
+    """Return the per-user config file path (``~/.config/engram/config.yaml``)."""
+    return _USER_CONFIG_FILE
+
+
 def _load_user_config_if_present(user_config_path: Path | None = None) -> UserConfig | None:
     path = user_config_path or _USER_CONFIG_FILE
     if not path.exists():
@@ -368,4 +373,5 @@ __all__ = [
     "load_config",
     "load_devkit_identity",
     "resolve_default_user",
+    "user_config_file",
 ]

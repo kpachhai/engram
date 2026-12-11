@@ -37,18 +37,23 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pyt
 Everything above runs from a fresh clone, with nothing outside the repo beyond what
 `uv sync` and `pre-commit install` fetch for themselves. The PII scan is the one gate
 that behaves differently on the maintainer's machine: it adds name, email and username
-patterns from an optional machine-local file that only they have, so on your clone and
-in CI it runs on structural patterns alone. `verify-gates.sh` prints which of the two
+patterns from an optional machine-local file that only they have, so on your clone it
+runs on structural patterns alone. `verify-gates.sh` prints which of the two
 modes it ran in - a scan reporting "clean" with half its rules unloaded looks exactly
 like a full pass otherwise. `.githooks/README.md` is the reference for that directory:
 which files are vendored and must not be edited in place, how to take an upstream change,
 what `verify-gates.sh` proves, and the gaps the current vendored copies still have.
 
-CI runs ruff, mypy, pytest (property tests included) and the repo gates across Python
-3.11/3.12/3.13 x macOS/Ubuntu. The benchmarks in `bench/` are run manually, not in CI. The
-coverage floor lives in `pyproject.toml` under `[tool.coverage.report]` and applies to
-any `pytest --cov` run from the repo root, CI included; test quality over coverage
-percentage. Write tests first; add a hermetic CLI smoke test for every new subcommand.
+GitHub Actions jobs do not run for this repository, so `.github/workflows/ci.yml` gates
+nothing on its own. `scripts/release-check.sh` is the gate: it runs ruff, mypy, the repo
+gates and pytest (property tests included) across Python 3.11, 3.12 and 3.13 on the
+machine that runs it, then builds the wheel and sdist and smoke-tests a fresh install of
+each. Its full run needs network: it syncs from `uv.lock`, installs each built artifact
+fresh from the published dependency ranges, and runs the one integration test that
+downloads the embedding model. The benchmarks in `bench/` are run manually. The coverage
+floor lives in `pyproject.toml` under `[tool.coverage.report]` and applies to any
+`pytest --cov` run from the repo root, `release-check.sh` included; test quality over
+coverage percentage. Write tests first; add a hermetic CLI smoke test for every new subcommand.
 Update `CHANGELOG.md` under `[Unreleased]`, and write an ADR in `docs/adr/` for any
 ADR-worthy decision. Tests use synthetic data only - never real user thoughts. This repo
 holds code only; vaults live in their own repositories and never get pushed here.

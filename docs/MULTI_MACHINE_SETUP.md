@@ -67,7 +67,7 @@ cd <path-to-engram-source>
 git init --bare ~/smoke-engram-remote.git
 
 # 2. Vault A (machine 1 stand-in).
-uv run engram init ~/smoke-vault-a
+uv run engram init --no-user-config ~/smoke-vault-a
 cd ~/smoke-vault-a
 git remote add origin ~/smoke-engram-remote.git
 cat >| .gitignore <<EOF  # `>|` overrides zsh noclobber if set

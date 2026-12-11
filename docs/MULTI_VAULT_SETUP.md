@@ -65,6 +65,7 @@ capture:
   dedup_exact: true        # identical content in a primary vault is stored once
   similar_threshold: 0.90  # cosine similarity (0.5 to 1.0) that counts as "similar"
   similar_max: 3           # most `similar` thoughts a capture lists; 0 turns them off
+  resolve_candidates_max: 3  # open loops a Resolution capture offers to close; 0 turns them off
 ```
 
 Validation rules (enforced at config load):

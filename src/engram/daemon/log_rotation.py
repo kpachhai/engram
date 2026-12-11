@@ -22,6 +22,8 @@ import os
 import time
 from pathlib import Path
 
+from engram.logging import stdlib_formatter
+
 
 class EngramRotatingHandler(logging.handlers.RotatingFileHandler):
     """Rotating handler with 0o600 perms + retention sweep."""
@@ -85,12 +87,13 @@ def configure_log_rotation(
     max_size_mb: int,
     retention_days: int,
     level: str,
+    log_format: str = "text",
 ) -> EngramRotatingHandler:
     """Return a configured :class:`EngramRotatingHandler`.
 
-    Caller attaches the returned handler to a logger. The format mirrors
-    engram's existing log style: ISO-8601 timestamp + level + logger
-    name + message.
+    Caller attaches the returned handler to a logger. The handler uses
+    :func:`engram.logging.stdlib_formatter` with ``log_format``: secret-shaped
+    fields are redacted, and ``log_format`` picks text or JSON.
     """
     log_path.parent.mkdir(parents=True, exist_ok=True)
     handler = EngramRotatingHandler(
@@ -99,7 +102,7 @@ def configure_log_rotation(
         retention_days=retention_days,
     )
     handler.setLevel(getattr(logging, level.upper(), logging.INFO))
-    handler.setFormatter(logging.Formatter("%(asctime)sZ %(levelname)s %(name)s: %(message)s"))
+    handler.setFormatter(stdlib_formatter(log_format))
     return handler
 
 

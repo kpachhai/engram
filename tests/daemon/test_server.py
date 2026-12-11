@@ -33,7 +33,7 @@ from engram.utils.lock import VaultLock
 
 
 class _FakeEmbedder:
-    """Hermetic embedder for daemon tests; mirrors the pattern in serve_multivault tests."""
+    """Hermetic embedder for daemon tests."""
 
     dimension: int = 16
     model_name: str = "BAAI/bge-small-en-v1.5"

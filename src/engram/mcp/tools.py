@@ -59,10 +59,12 @@ from engram.models.mcp import (
     DeleteOutput,
     FetchInput,
     FetchOutput,
+    Filter,
     LinkInput,
     LinkOutput,
     ListInput,
     ListOutput,
+    ResolveCandidate,
     SearchInput,
     SearchMode,
     SearchOutput,
@@ -363,6 +365,47 @@ def _similar_thoughts(
     ]
 
 
+def _resolve_candidates(
+    storage: VaultStorage,
+    embedding: Sequence[float] | None,
+    prefixes: Sequence[str],
+    config: CaptureConfig,
+    withhold_bodies_for: Collection[str],
+) -> list[ResolveCandidate]:
+    """The open loops of ``prefixes`` in ``storage`` that nothing resolves yet.
+
+    Closest in meaning to ``embedding`` first, with no threshold; newest first when there
+    is no embedding. Called before the new thought is written, so it cannot list itself.
+    A ``block`` loop, and one of a tier ``withhold_bodies_for`` withholds, is listed
+    without its text.
+    """
+    filter_ = Filter(prefix=list(prefixes), unresolved=True)
+    limit = config.resolve_candidates_max
+    try:
+        if embedding is not None:
+            found, _total = storage.search(
+                query_embedding=embedding, k=limit, filter_=filter_, mode="semantic"
+            )
+            loops: list[Thought] = list(found)
+        else:
+            loops, _total = storage.list_thoughts(
+                filter_=filter_, limit=limit, sort="updated_at_desc"
+            )
+    except Exception as exc:  # the candidates are advice; nothing they raise may fail the write
+        # Only the type is logged: the message can quote a thought's text.
+        _log.warning(
+            "capture_thought: resolve-candidate probe failed; reporting none. error=%s",
+            type(exc).__name__,
+        )
+        return []
+    return [
+        ResolveCandidate(
+            id=loop.id, prefix=loop.prefix, preview=_preview(loop, withhold_bodies_for)
+        )
+        for loop in loops[:limit]
+    ]
+
+
 async def capture_thought_handler(
     storage: VaultStorage,
     embedder: EmbeddingProvider,
@@ -373,6 +416,7 @@ async def capture_thought_handler(
     capture_config: CaptureConfig | None = None,
     target_role: str = "primary",
     withhold_bodies_for: Collection[str] = (),
+    open_loop_prefixes: Sequence[str] = (),
 ) -> CaptureOutput:
     """Handle the ``capture_thought`` MCP tool.
 
@@ -387,6 +431,11 @@ async def capture_thought_handler(
     thoughts at or above ``capture_config.similar_threshold`` come back as
     ``similar``, without a preview for a tier ``withhold_bodies_for`` withholds.
     ``capture_config=None`` means the defaults.
+
+    A new ``[Resolution]`` thought with no ``resolves`` link also lists, as
+    ``resolve_candidates``, up to ``capture_config.resolve_candidates_max`` thoughts of
+    ``open_loop_prefixes`` and ``Friction`` in ``storage`` that nothing resolves yet. Empty
+    ``open_loop_prefixes`` (the default) lists none.
 
     Embedding failure is non-fatal: if the embedder raises, the thought is
     still captured with ``embedding_status='pending'`` and the next
@@ -421,9 +470,8 @@ async def capture_thought_handler(
         if duplicate is not None:
             return duplicate
 
-    provenance = _provenance_extras(
-        metadata, resolve_capture_metadata(payload, default_user=default_user)["prefix"]
-    )
+    resolved_prefix = resolve_capture_metadata(payload, default_user=default_user)["prefix"]
+    provenance = _provenance_extras(metadata, resolved_prefix)
 
     embedding = None
     try:
@@ -440,6 +488,23 @@ async def capture_thought_handler(
     similar = (
         _similar_thoughts(storage, embedding, config, withhold_bodies_for)
         if embedding is not None
+        else []
+    )
+    wants_candidates = (
+        resolved_prefix.casefold() == "resolution"
+        and not any(link.type == "resolves" for link in links)
+        and bool(open_loop_prefixes)
+        and config.resolve_candidates_max > 0
+    )
+    resolve_candidates = (
+        _resolve_candidates(
+            storage,
+            embedding,
+            list(dict.fromkeys([*open_loop_prefixes, "Friction"])),
+            config,
+            withhold_bodies_for,
+        )
+        if wants_candidates
         else []
     )
 
@@ -468,6 +533,7 @@ async def capture_thought_handler(
         source=thought.source,
         prefix=thought.prefix,
         similar=similar,
+        resolve_candidates=resolve_candidates,
     )
 
 
