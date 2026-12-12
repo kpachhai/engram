@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# SessionStart hook: `engram brief --format claude-hook`, which reads the hook's JSON on stdin
+# and prints the brief for the session's context.
+#
+# When the brief cannot be made - engram is missing, will not start, or reports an error -
+# this says so to the user and to the model rather than starting the session as if there
+# were no memory. It always exits 0: a session start is never blocked.
+set -euo pipefail
+# shellcheck source=lib.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+unavailable() {
+  local why
+  why="$(engram_json_text "$1")"
+  printf '{"systemMessage": "engram memory is unavailable this session: %s", ' "$why"
+  printf '"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": '
+  printf '"engram memory is unavailable this session (%s). Nothing from it is loaded; do not assume earlier memories exist, and tell the user before relying on any."}}\n' "$why"
+}
+
+main() {
+  local engram out errfile err status=0
+  if ! engram="$(engram_find 2>&1)"; then
+    unavailable "${engram#engram plugin: }"
+    exit 0
+  fi
+  engram_target
+  errfile="$(mktemp)"
+  out="$("$engram" brief --format claude-hook ${ENGRAM_TARGET[@]+"${ENGRAM_TARGET[@]}"} 2>"$errfile")" || status=$?
+  err="$(head -n 1 -- "$errfile")"
+  rm -f -- "$errfile"
+  if ((status != 0)); then
+    unavailable "engram brief exited ${status}${err:+: $err}"
+  elif [[ -n "$out" ]]; then
+    printf '%s\n' "$out"
+  elif [[ -n "$err" ]]; then
+    unavailable "${err#engram brief: }"
+  fi
+  exit 0
+}
+
+main "$@"

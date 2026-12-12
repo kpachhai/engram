@@ -1,0 +1,60 @@
+{"id": "q001", "query": "How many seconds do we let a program queue behind another one for the database before it errors out?", "category": "paraphrase", "relevant": ["c003", "c018"], "filter": null}
+{"id": "q002", "query": "Is it safe to keep the index on a drive hosted by another machine?", "category": "paraphrase", "relevant": ["c015"], "filter": null}
+{"id": "q003", "query": "A forgotten background process from yesterday kept the database busy, and the error never said who was responsible.", "category": "paraphrase", "relevant": ["c021"], "filter": null}
+{"id": "q004", "query": "Housekeeping on the journal can freeze queries, so when should it happen?", "category": "paraphrase", "relevant": ["c008"], "filter": null}
+{"id": "q005", "query": "Avoid billing the customer two times when a request is replayed.", "category": "paraphrase", "relevant": ["c146"], "filter": null}
+{"id": "q006", "query": "Sluggish bulk loads were blamed on concurrency but the storage device was the real bottleneck.", "category": "paraphrase", "relevant": ["c020"], "filter": null}
+{"id": "q007", "query": "Why does the first request after a quiet period fail on a connection that has gone stale?", "category": "paraphrase", "relevant": ["c025", "c026"], "filter": null}
+{"id": "q008", "query": "How should clients stagger their repeated tries so they do not all hit the service together?", "category": "paraphrase", "relevant": ["c028", "c031", "c032"], "filter": null}
+{"id": "q009", "query": "Why is one catch-all deadline a poor choice for an HTTP request?", "category": "paraphrase", "relevant": ["c037"], "filter": null}
+{"id": "q010", "query": "How do layered services keep the combined duration within what the requester can afford?", "category": "paraphrase", "relevant": ["c040"], "filter": null}
+{"id": "q011", "query": "Rewriting commits that colleagues had fetched caused a lot of cleanup work.", "category": "paraphrase", "relevant": ["c051"], "filter": null}
+{"id": "q012", "query": "How did we repair the git log after a rewrite left copies of the same entries?", "category": "paraphrase", "relevant": ["c052"], "filter": null}
+{"id": "q013", "query": "Lengthy validation before committing leads people to dodge it; what should be done about it?", "category": "paraphrase", "relevant": ["c053"], "filter": null}
+{"id": "q014", "query": "Deleting an accidentally committed credential in a follow-up change does not make it safe.", "category": "paraphrase", "relevant": ["c064"], "filter": null}
+{"id": "q015", "query": "Hard-coded delays in tests make them unreliable; what is the better approach?", "category": "paraphrase", "relevant": ["c068"], "filter": null}
+{"id": "q016", "query": "Mysterious pipeline failures that vanished after clearing the stored packages.", "category": "paraphrase", "relevant": ["c072"], "filter": null}
+{"id": "q017", "query": "Introducing a mandatory field on a huge table without freezing the application: in what sequence?", "category": "paraphrase", "relevant": ["c087", "c088"], "filter": null}
+{"id": "q018", "query": "A bulk update that tried to do everything in one go crashed from resource exhaustion and threw away its progress.", "category": "paraphrase", "relevant": ["c091"], "filter": null}
+{"id": "q019", "query": "Live and test environments diverged after a manual emergency edit.", "category": "paraphrase", "relevant": ["c096"], "filter": null}
+{"id": "q020", "query": "What happens when a cardholder contests a charge and how long do we have to respond?", "category": "paraphrase", "relevant": ["c141"], "filter": null}
+{"id": "q021", "query": "OPS-4127", "category": "identifier", "relevant": ["c117"], "filter": null}
+{"id": "q022", "query": "OPS-4172", "category": "identifier", "relevant": ["c119"], "filter": null}
+{"id": "q023", "query": "What was done in OPS-2741?", "category": "identifier", "relevant": ["c123"], "filter": null}
+{"id": "q024", "query": "OPS-1247", "category": "identifier", "relevant": ["c125"], "filter": null}
+{"id": "q025", "query": "PLAT-883", "category": "identifier", "relevant": ["c131"], "filter": null}
+{"id": "q026", "query": "BILL-2201", "category": "identifier", "relevant": ["c134"], "filter": null}
+{"id": "q027", "query": "What happened in v2.4.2?", "category": "identifier", "relevant": ["c058"], "filter": null}
+{"id": "q028", "query": "v2.3.9", "category": "identifier", "relevant": ["c057"], "filter": null}
+{"id": "q029", "query": "What is special about v2.4.1?", "category": "identifier", "relevant": ["c055", "c056"], "filter": null}
+{"id": "q030", "query": "What does SQLITE_BUSY mean and where have we run into it?", "category": "identifier", "relevant": ["c002", "c016"], "filter": null}
+{"id": "q031", "query": "How is SQLITE_LOCKED different?", "category": "identifier", "relevant": ["c012"], "filter": null}
+{"id": "q032", "query": "What value did we settle on for busy_timeout?", "category": "identifier", "relevant": ["c003", "c018"], "filter": null}
+{"id": "q033", "query": "What should idle_shutdown_seconds be set to?", "category": "identifier", "relevant": ["c022", "c023"], "filter": null}
+{"id": "q034", "query": "Is it ever acceptable to use --no-verify?", "category": "identifier", "relevant": ["c045", "c046"], "filter": null}
+{"id": "q035", "query": "When do we use --force-with-lease?", "category": "identifier", "relevant": ["c048"], "filter": null}
+{"id": "q036", "query": "How did we fix E0425?", "category": "identifier", "relevant": ["c108"], "filter": null}
+{"id": "q037", "query": "How do we handle SQLSTATE 40001?", "category": "identifier", "relevant": ["c094"], "filter": null}
+{"id": "q038", "query": "How do we treat the Retry-After header?", "category": "identifier", "relevant": ["c035", "c036"], "filter": null}
+{"id": "q039", "query": "pods showing OOMKilled", "category": "identifier", "relevant": ["c115", "c116"], "filter": null}
+{"id": "q040", "query": "EADDRINUSE", "category": "identifier", "relevant": ["c112"], "filter": null}
+{"id": "q041", "query": "two processes colliding on the index and one of them failing", "category": "filtered", "relevant": ["c005", "c017"], "filter": {"prefix": "Decision"}}
+{"id": "q042", "query": "instant failures when two writers overlap", "category": "filtered", "relevant": ["c013"], "filter": {"prefix": "Action Item"}}
+{"id": "q043", "query": "import hung and nobody knew which process was responsible", "category": "filtered", "relevant": ["c011"], "filter": {"prefix": "Workflow"}}
+{"id": "q044", "query": "clients hammering the partner API again after an outage", "category": "filtered", "relevant": ["c036"], "filter": {"prefix": "Decision"}}
+{"id": "q045", "query": "partner API trouble that we only learn about from complaints", "category": "filtered", "relevant": ["c041"], "filter": {"prefix": "Action Item"}}
+{"id": "q046", "query": "a test suite that stalls whenever the registry is slow", "category": "filtered", "relevant": ["c078"], "filter": {"prefix": "Decision"}}
+{"id": "q047", "query": "builds failing for no reason overnight", "category": "filtered", "relevant": ["c074"], "filter": {"prefix": ["Workflow", "Pattern"]}}
+{"id": "q048", "query": "reproducing a failure that only happens on the build server", "category": "filtered", "relevant": ["c075"], "filter": {"prefix": "Pattern"}}
+{"id": "q049", "query": "builds that suddenly break without any change to our code", "category": "filtered", "relevant": ["c084"], "filter": {"created_after": "2026-08-01T00:00:00+00:00"}}
+{"id": "q050", "query": "table locked for minutes during a deploy", "category": "filtered", "relevant": ["c102"], "filter": {"prefix": "Decision"}}
+{"id": "q051", "query": "a long data load that keeps failing", "category": "filtered", "relevant": ["c100"], "filter": {"created_after": "2026-06-15T00:00:00+00:00"}}
+{"id": "q052", "query": "token committed by mistake", "category": "filtered", "relevant": ["c136"], "filter": {"prefix": "Decision"}}
+{"id": "q053", "query": "upload connection dropping in the middle, ECONNRESET, what is the fix", "category": "mixed", "relevant": ["c025", "c027"], "filter": null}
+{"id": "q054", "query": "certificate renewal reminder for OPS-4172", "category": "mixed", "relevant": ["c119"], "filter": null}
+{"id": "q055", "query": "renewal date for the certificate in OPS-4217", "category": "mixed", "relevant": ["c122"], "filter": null}
+{"id": "q056", "query": "release notes pointing at the wrong commit for v2.4.0", "category": "mixed", "relevant": ["c055"], "filter": null}
+{"id": "q057", "query": "which Postgres error code means deadlock detected: SQLSTATE 40P01, and how should code react", "category": "mixed", "relevant": ["c095"], "filter": null}
+{"id": "q058", "query": "E0432 after renaming a crate that has a hyphen in its name", "category": "mixed", "relevant": ["c109"], "filter": null}
+{"id": "q059", "query": "doubled invoices after the clock change, OPS-4712", "category": "mixed", "relevant": ["c124"], "filter": null}
+{"id": "q060", "query": "invoice trouble, BILL-2210", "category": "mixed", "relevant": ["c133"], "filter": null}

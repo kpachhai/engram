@@ -1,0 +1,7 @@
+{"type":"session_meta","timestamp":"2026-02-03T10:00:00.000Z","payload":{"id":"codex-sess-1","cwd":"/work/example","cli_version":"0.0.0","originator":"synthetic"}}
+{"type":"turn_context","timestamp":"2026-02-03T10:00:01.000Z","payload":{"cwd":"/work/example","model":"synthetic"}}
+{"type":"event_msg","timestamp":"2026-02-03T10:00:02.000Z","payload":{"type":"user_message","message":"Codex user question","images":[],"local_images":[],"text_elements":[]}}
+{"type":"response_item","timestamp":"2026-02-03T10:00:03.000Z","payload":{"type":"reasoning","summary":[]}}
+{"type":"response_item","timestamp":"2026-02-03T10:00:04.000Z","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"duplicate of the agent message"}]}}
+{"type":"event_msg","timestamp":"2026-02-03T10:00:05.000Z","payload":{"type":"agent_message","message":"Codex agent answer","phase":"final","memory_citation":null}}
+{"type":"event_msg","timestamp":"2026-02-03T10:00:06.000Z","payload":{"type":"token_count","info":null}}

@@ -1,0 +1,13 @@
+{
+  "description": "engram: a memory brief at session start. Harvest does not run on its own; docs/CLAUDE_CODE_HOOKS.md says how to turn it on.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/engram-brief-hook\"", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}
