@@ -7,8 +7,10 @@ in-process engram server and read back what the vault stored.
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import uuid
+import zipfile
 from collections.abc import Callable, Generator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -276,6 +278,27 @@ def test_an_overlong_reference_is_refused() -> None:
 def test_an_unknown_type_is_refused(name: str) -> None:
     with pytest.raises(IngestError, match="is not a type engram ingests"):
         prepare_bytes(b"data", name=name, options=IngestOptions(), converters=Converters())
+
+
+@pytest.mark.parametrize("extension", [".docx", ".xlsx", ".pptx", ".epub"])
+def test_a_zip_document_that_expands_past_its_cap_is_refused(extension: str) -> None:
+    """A small archive of zeros inflates far past --max-bytes; it is refused before parsing."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("content.xml", b"\x00" * 200_000)
+    data = buffer.getvalue()
+    options = IngestOptions(max_bytes=10_000)
+    assert len(data) < options.max_bytes
+    with pytest.raises(IngestError, match="uncompressed"):
+        prepare_bytes(data, name=f"bomb{extension}", options=options, converters=Converters())
+
+
+def test_a_zip_document_under_its_cap_still_converts() -> None:
+    data = SAMPLES[".docx"]()
+    prepared = prepare_bytes(
+        data, name="small.docx", options=IngestOptions(max_bytes=len(data)), converters=Converters()
+    )
+    assert any(MARKER in part for part in prepared.parts)
 
 
 def test_whitespace_only_text_is_refused() -> None:

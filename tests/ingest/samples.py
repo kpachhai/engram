@@ -3,13 +3,15 @@
 Each builder returns the bytes of a real file holding the word :data:`MARKER`, so a test can
 check that conversion found the text rather than merely that it returned something. No file
 is downloaded; formats with a writer installed in the dev environment use it (openpyxl,
-python-pptx), and the rest are assembled by hand from their published structure.
+python-pptx), and the rest, Excel 97 included, are assembled by hand from their published
+structure.
 """
 
 from __future__ import annotations
 
 import io
 import json
+import struct
 import zipfile
 from collections.abc import Callable
 
@@ -69,6 +71,81 @@ def xlsx() -> bytes:
     buffer = io.BytesIO()
     book.save(buffer)
     return buffer.getvalue()
+
+
+def _biff(kind: int, data: bytes = b"") -> bytes:
+    """One BIFF8 record: its type, its length, its data."""
+    return struct.pack("<HH", kind, len(data)) + data
+
+
+def _biff_label(row: int, col: int, text: str) -> bytes:
+    raw = text.encode("latin-1")
+    return _biff(0x0204, struct.pack("<HHHHB", row, col, 0, len(raw), 0) + raw)
+
+
+def _xls_workbook_stream() -> bytes:
+    """A BIFF8 workbook: globals naming one sheet, then that sheet with two text cells."""
+
+    def bof(substream: int) -> bytes:
+        return _biff(0x0809, struct.pack("<HHHHII", 0x0600, substream, 0x0DBB, 0x07CC, 0, 6))
+
+    name = b"Sheet1"
+
+    def globals_part(sheet_offset: int) -> bytes:
+        sheet_record = struct.pack("<IBBBB", sheet_offset, 0, 0, len(name), 0) + name
+        return bof(0x0005) + _biff(0x0085, sheet_record) + _biff(0x000A)
+
+    sheet = (
+        bof(0x0010)
+        + _biff(0x0200, struct.pack("<IIHHH", 0, 2, 0, 1, 0))
+        + _biff_label(0, 0, "name")
+        + _biff_label(1, 0, MARKER)
+        + _biff(0x000A)
+    )
+    stream = globals_part(len(globals_part(0))) + sheet
+    # Padded to the mini-stream cutoff so the stream sits in ordinary 512-byte sectors.
+    return stream.ljust(4096, b"\x00")
+
+
+def xls() -> bytes:
+    """A one-sheet Excel 97 workbook: a BIFF8 stream in a compound file with one stream."""
+    sector = 512
+    end_of_chain, free, fat_sector, no_stream = 0xFFFFFFFE, 0xFFFFFFFF, 0xFFFFFFFD, 0xFFFFFFFF
+    stream = _xls_workbook_stream()
+    sectors = -(-len(stream) // sector)
+    # Sector 0 holds the allocation table, sector 1 the directory, the stream follows.
+    table = [fat_sector, end_of_chain] + [3 + index for index in range(sectors - 1)]
+    table += [end_of_chain]
+    table += [free] * (128 - len(table))
+    header = (
+        bytes.fromhex("D0CF11E0A1B11AE1")
+        + bytes(16)
+        + struct.pack("<HHHHH", 0x3E, 3, 0xFFFE, 9, 6)
+        + bytes(6)
+        + struct.pack("<9I", 0, 1, 1, 0, 4096, end_of_chain, 0, end_of_chain, 0)
+        + struct.pack("<I", 0)
+        + struct.pack("<I", free) * 108
+    )
+
+    def entry(entry_name: str, kind: int, child: int, start: int, size: int) -> bytes:
+        raw = entry_name.encode("utf-16-le") + b"\x00\x00" if entry_name else b""
+        siblings_and_child = struct.pack("<III", no_stream, no_stream, child)
+        return (
+            raw.ljust(64, b"\x00")
+            + struct.pack("<HBB", len(raw), kind, 1)
+            + siblings_and_child
+            + bytes(36)
+            + struct.pack("<III", start, size, 0)
+        )
+
+    directory = (
+        entry("Root Entry", 5, 1, end_of_chain, 0)
+        + entry("Workbook", 2, no_stream, 2, len(stream))
+        + entry("", 0, no_stream, 0, 0) * 2
+    )
+    return (
+        header + struct.pack("<128I", *table) + directory + stream.ljust(sectors * sector, b"\x00")
+    )
 
 
 def pptx() -> bytes:
@@ -191,6 +268,7 @@ def html() -> bytes:
 SAMPLES: dict[str, Callable[[], bytes]] = {
     ".docx": docx,
     ".xlsx": xlsx,
+    ".xls": xls,
     ".pptx": pptx,
     ".pdf": pdf,
     ".epub": epub,
@@ -209,4 +287,4 @@ SAMPLES: dict[str, Callable[[], bytes]] = {
 }
 
 #: Types the dev environment has no writer for; their tests feed them broken bytes.
-NO_SAMPLE: frozenset[str] = frozenset({".xls", ".msg"})
+NO_SAMPLE: frozenset[str] = frozenset({".msg"})

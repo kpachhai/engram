@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Zip-based documents are capped when unpacked.** `engram ingest` refuses a `.docx`, `.xlsx`,
+  `.pptx` or `.epub` whose members add up to more than ten times `--max-bytes` uncompressed,
+  before a converter unpacks it.
+- **CI actions are pinned to commit SHAs**, each with its version tag in a comment.
+
+### Changed
+
+- **click is capped below 9**, beside the typer cap: typer below 0.26 imports Click APIs that
+  Click 9 removes. Dependabot now ignores versions past every deliberate cap (onnxruntime, mcp,
+  fastmcp, typer, click).
+- **pytest-asyncio's fixture loop scope is set** to `function`, so an upgrade cannot change it
+  silently.
+
 ## [1.0.1] - 2026-12-07
 
 ### Security
@@ -93,5 +108,6 @@ The initial release. What it contains:
 - **Claude Code plugin** in `integrations/claude-code/`: the server, the brief and harvest
   hooks, and a weekly review.
 
-[Unreleased]: https://github.com/kpachhai/engram/compare/v1.0.0...main <!-- pii-allow:repo-url -->
+[Unreleased]: https://github.com/kpachhai/engram/compare/v1.0.1...main <!-- pii-allow:repo-url -->
+[1.0.1]: https://github.com/kpachhai/engram/compare/v1.0.0...v1.0.1 <!-- pii-allow:repo-url -->
 [1.0.0]: https://github.com/kpachhai/engram/releases/tag/v1.0.0 <!-- pii-allow:repo-url -->

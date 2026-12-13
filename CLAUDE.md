@@ -97,7 +97,7 @@ These are the load-bearing properties that every change must preserve:
 
 This repo is publicly forkable. Follow the global PII rules in `~/.claude/CLAUDE.md` ("PII Discipline (publishable repos)" + "Pre-Write Checklist for Publishable Repos") plus these engram-specific notes:
 
-- **`pyproject.toml` `authors` field** is the only place a real maintainer name is permitted in committed content (the project-attribution exception, same as `package.json` `"author"`).
+- **A real maintainer name is permitted in exactly two places** in committed content: the `pyproject.toml` `authors` field (the project-attribution exception, same as `package.json` `"author"`) and the copyright line in `LICENSE`'s appendix. Nowhere else.
 - **No employer or company brand names** in source, tests, docs, ADRs, or commit messages. The pinned-invariants list, the ADRs and the guides should all be readable by any forker without context about who built engram.
 - **No hardcoded `/Users/<name>/` paths.** Examples in docs use `~/.local/share/engram/personal` or similar generic paths; tests use `tmp_path` fixtures.
 - **No companion-repo paths bearing the maintainer's GitHub username.** Cross-references to other repos use generic terms (`your dotfiles`, `your meta-stack repo`, `your persistent-memory MCP`). Do not cite a path in an unpublished repo at all: a reader cannot open it, so it is a dead pointer whether or not it carries a username.
@@ -122,7 +122,7 @@ Follow the global rules in `~/.claude/CLAUDE.md` (use hyphens or semicolons inst
 ```bash
 uv sync --all-extras --dev          # install + lock deps
 uv run pytest -q                     # full suite; its `integration` tests download the model, so it needs network
-uv run pytest -m "not integration" -q  # offline suite, as CI's test jobs run it (wall time: .claudecode.md)
+uv run pytest -m "not integration" -q  # offline suite, as CI's test jobs run it
 uv run ruff format                   # auto-format
 uv run ruff check --fix              # lint + auto-fix
 uv run mypy                          # strict type-check (prints its own file count)

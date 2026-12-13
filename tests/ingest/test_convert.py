@@ -52,6 +52,16 @@ def test_each_type_converts_offline(extension: str) -> None:
     assert MARKER in result.markdown
 
 
+def test_xls_converts_through_the_locked_pandas() -> None:
+    """markitdown reads .xls through pandas' xlrd engine, which pandas deprecates.
+
+    A pandas that drops the engine breaks .xls ingest; this fails on that upgrade instead of
+    a user's file failing later. See docs/INGEST.md.
+    """
+    result = convert_bytes(SAMPLES[".xls"](), filename="sample.xls", extension=".xls")
+    assert MARKER in result.markdown
+
+
 def test_html_links_and_images_stay_as_text() -> None:
     result = convert_bytes(SAMPLES[".html"](), filename="p.html", extension=".html")
     assert "https://example.invalid/a" in result.markdown

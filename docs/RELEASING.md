@@ -81,6 +81,9 @@ uv sync
 # In CHANGELOG.md, rename the [Unreleased] section header to:
 #   ## [<NEW>] - <YYYY-MM-DD>
 # And add a fresh [Unreleased] section above it.
+# At the bottom of CHANGELOG.md, point the [Unreleased] link at
+#   compare/v<NEW>...main
+# and add a [<NEW>] link comparing the previous tag with v<NEW>.
 ```
 
 Verify both version files agree:
@@ -190,6 +193,7 @@ Shipping with stale hashes either fails on legitimate upgrades or (worse) silent
 - [ ] `scripts/release-check.sh` passes on the commit being released
 - [ ] `pyproject.toml`, `src/engram/__init__.py` and the plugin's `plugin.json` all bumped to the same version
 - [ ] `CHANGELOG.md` `[Unreleased]` → `[<version>] - <date>` rename
+- [ ] `CHANGELOG.md` link references at the bottom: `[Unreleased]` compares from the new tag, and the new version has its own link
 - [ ] install commands in the docs name the new tag
 - [ ] `git tag -s v<version>` + `git push origin v<version>`, on an instruction naming the version
 - [ ] `uv tool install --force` from the tag reports the new version

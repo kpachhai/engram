@@ -58,14 +58,23 @@ never stored as raw text instead. Images, zip archives and markitdown's web-serv
 converters (speech, image captions, YouTube, Wikipedia, Bing, Azure) are never used.
 
 Files larger than `--max-bytes` (50 MiB by default) are refused before they are read.
+A `.docx`, `.xlsx`, `.pptx` or `.epub` is a zip archive inside; one whose members add up
+to more than ten times `--max-bytes` uncompressed is refused before it is unpacked, so a
+small file cannot inflate into gigabytes while it is parsed.
+
+`.xls` (Excel 97) is read through pandas' xlrd engine, which pandas has deprecated. A pandas
+release that drops the engine stops `.xls` ingest; `tests/ingest/test_convert.py` converts a
+real `.xls` so that upgrade fails the suite rather than a user's file. Save the workbook as
+`.xlsx` if it fails.
 
 ### URLs
 
 A URL is fetched only when you type it on the command line; nothing reads a link out of a
 document and follows it. The fetch is one GET over http or https, follows at most five
 redirects, never drops from https to plain http, and stops as soon as the body passes the
-size cap. A URL with a user name or password in it is refused, because the credentials
-would be stored in the thought's provenance. The fragment (`#section`) is dropped.
+`--max-bytes` cap, the same one files get. A URL with a user name or password in it is
+refused, because the credentials would be stored in the thought's provenance. The fragment
+(`#section`) is dropped.
 
 ## Portability
 

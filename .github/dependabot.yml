@@ -1,9 +1,12 @@
 # Weekly dependency update pull requests.
 #
-# Two upper bounds in pyproject.toml are deliberate, so read a PR that moves
-# either before merging it: onnxruntime<1.24 keeps the Intel-Mac wheels and sets
-# the 3.11-3.13 ceiling, and mcp<2 holds the MCP wire format until a 2.x
-# migration is planned. A PR is a proposal; the suite and the wheel smoke in
+# The upper bounds in pyproject.toml are deliberate, so the uv ecosystem ignores
+# any version past them: onnxruntime<1.24 keeps the Intel-Mac wheels and sets
+# the 3.11-3.13 ceiling, mcp<2 and fastmcp<4 hold the MCP wire format until a
+# 2.x migration is planned, typer<0.26 keeps usage errors as click.UsageError
+# so cli/hook_command.py can exit 0 for a Claude Code hook, and click<9 goes
+# with that typer cap. Raise a cap in pyproject.toml and drop its rule here
+# together. A PR is a proposal; the suite and the wheel smoke in
 # scripts/release-check.sh are what decide whether it lands.
 version: 2
 updates:
@@ -12,19 +15,17 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-    # The caps in pyproject.toml are deliberate, each with its reason beside it.
-    # Without these rules Dependabot opens a PR the resolver can never accept
-    # (typer 0.29 and onnxruntime 1.32 sat open from 2026-12-06). Lift a rule in
-    # the same change that lifts its cap.
     ignore:
       - dependency-name: "onnxruntime"
         versions: [">=1.24"]
-      - dependency-name: "typer"
-        versions: [">=0.26"]
       - dependency-name: "mcp"
         versions: [">=2"]
       - dependency-name: "fastmcp"
         versions: [">=4"]
+      - dependency-name: "typer"
+        versions: [">=0.26"]
+      - dependency-name: "click"
+        versions: [">=9"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

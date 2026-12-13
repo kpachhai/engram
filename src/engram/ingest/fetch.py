@@ -24,7 +24,8 @@ from engram.errors import IngestError
 MAX_REDIRECTS: Final[int] = 5
 #: Longest one fetch may take to connect, and separately to receive each part of the body.
 FETCH_TIMEOUT_SECONDS: Final[float] = 30.0
-#: Largest body fetched unless the caller sets another cap: 20 MiB.
+#: Largest body fetched when a caller of :func:`fetch_url` sets no cap: 20 MiB. ``engram
+#: ingest`` always passes its ``--max-bytes`` cap, so a page it fetches shares the file cap.
 DEFAULT_MAX_FETCH_BYTES: Final[int] = 20 * 1024 * 1024
 
 _SCHEMES: Final[frozenset[str]] = frozenset({"http", "https"})

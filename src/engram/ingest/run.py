@@ -25,7 +25,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from engram.errors import HarvestError, IngestError
-from engram.ingest.convert import DOCUMENT_TYPES, convert_bytes, extension_for, extension_for_media
+from engram.ingest.convert import (
+    DOCUMENT_TYPES,
+    check_unpacked_size,
+    convert_bytes,
+    extension_for,
+    extension_for_media,
+)
 from engram.ingest.fetch import fetch_url
 from engram.ingest.reading import read_regular
 from engram.ingest.split import DEFAULT_MAX_PARTS, DEFAULT_PART_CHARS, split_markdown
@@ -44,6 +50,8 @@ VOICE_TAG: Final[str] = "voice"
 INGEST_SOURCE: Final[str] = "ingest"
 #: Largest file or fetched page read unless the caller sets another cap: 50 MiB.
 DEFAULT_MAX_BYTES: Final[int] = 50 * 1024 * 1024
+#: A zip-based document may unpack to at most this many times ``max_bytes``.
+MAX_UNPACK_FACTOR: Final[int] = 10
 #: Longest title kept; a longer one is cut.
 MAX_TITLE_CHARS: Final[int] = 200
 
@@ -251,6 +259,9 @@ def prepare_bytes(
         known = ", ".join(sorted(DOCUMENT_TYPES))
         msg = f"{name}: {ext or 'no extension'} is not a type engram ingests ({known}, or audio)"
         raise IngestError(msg)
+    check_unpacked_size(
+        data, filename=name, extension=ext, limit=options.max_bytes * MAX_UNPACK_FACTOR
+    )
     converted = convert_bytes(
         data, filename=name, extension=ext, url=url, converter=converters.converter(ext)
     )
@@ -386,6 +397,7 @@ __all__ = [
     "DEFAULT_MAX_BYTES",
     "INGEST_SOURCE",
     "INGEST_TAG",
+    "MAX_UNPACK_FACTOR",
     "VOICE_TAG",
     "Converters",
     "IngestOptions",

@@ -17,6 +17,7 @@ converted, so the base install never loads it.
 from __future__ import annotations
 
 import io
+import zipfile
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, Final
@@ -93,6 +94,10 @@ DOCUMENT_TYPES: Final[dict[str, str]] = {
     ".epub": "application/epub+zip",
     ".csv": "text/csv",
 }
+
+#: Types that are zip archives inside: :func:`check_unpacked_size` sums their members before
+#: a converter unpacks them.
+ZIP_TYPES: Final[frozenset[str]] = frozenset({".docx", ".xlsx", ".pptx", ".epub"})
 
 #: Media types a fetched page may carry, each with the extension it is converted as.
 _MEDIA_EXTENSIONS: Final[dict[str, str]] = {
@@ -180,6 +185,31 @@ def build_converter(extension: str) -> MarkItDown:
     return instance
 
 
+def check_unpacked_size(data: bytes, *, filename: str, extension: str, limit: int) -> None:
+    """Refuse a zip-based document whose members add up to more than ``limit`` bytes.
+
+    The sizes come from the archive's directory. The converters unpack with :mod:`zipfile`,
+    which stops each member at its stated size, so the sum bounds what they can inflate.
+    Bytes that are not a zip archive pass untouched; their converter refuses them.
+
+    Raises:
+        IngestError: when the members' uncompressed sizes add up to more than ``limit``.
+    """
+    if extension not in ZIP_TYPES:
+        return
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            total = sum(member.file_size for member in archive.infolist())
+    except zipfile.BadZipFile:
+        return
+    if total > limit:
+        msg = (
+            f"{filename}: unpacks to {total} bytes uncompressed, more than the {limit}-byte "
+            "limit; refused before it is unpacked"
+        )
+        raise IngestError(msg)
+
+
 def convert_bytes(
     data: bytes,
     *,
@@ -224,8 +254,10 @@ __all__ = [
     "DOCUMENT_TYPES",
     "EXCLUDED_CONVERTERS",
     "LOCAL_CONVERTERS",
+    "ZIP_TYPES",
     "Converted",
     "build_converter",
+    "check_unpacked_size",
     "convert_bytes",
     "extension_for",
     "extension_for_media",
