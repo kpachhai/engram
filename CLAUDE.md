@@ -50,7 +50,7 @@ engram/
 │                                     #   the version; a pushed tag is what installs resolve.
 │   ├── DEPLOYMENT_MODEL.md           # local-first thesis (why not cloud-hosted)
 │   ├── RETRIEVAL_EVAL.md             # fixed search benchmark; judge retrieval changes by it
-│   └── adr/                          # 15 ADRs (one per major design choice)
+│   └── adr/                          # one ADR per major design choice
 ├── src/engram/
 │   ├── cli/                          # all engram CLI commands (typer-based)
 │   ├── config/                       # 5-layer config loader + Pydantic models
@@ -144,7 +144,7 @@ Test taxonomy:
 The CLI is self-documenting (`engram --help`, `engram <cmd> --help`); recipes for serve / doctor / reindex / export / import / team-vault / model-hash printing live there and in the docs. Two gotchas that are NOT obvious from `--help`:
 
 - `engram consolidate` (report) is safe beside the running daemon; `engram consolidate --apply` requires `engram daemon stop` first.
-- `engram doctor` exiting 0 does not mean every check ran - a skip exits clean, and on a vault that is not a git repository seventeen of forty rows never run. Pass `--strict` (exits 3 when any row did not run) whenever a green doctor run is being offered as evidence that something works.
+- `engram doctor` exiting 0 does not mean every check ran - a skip exits clean, and on a vault that is not a git repository many rows never run. Pass `--strict` (exits 3 when any row did not run) whenever a green doctor run is being offered as evidence that something works.
 
 ## When making changes
 
@@ -166,7 +166,7 @@ The CLI is self-documenting (`engram --help`, `engram <cmd> --help`); recipes fo
 
 ## See also
 
-- `docs/adr/` - 15 ADRs (storage, MCP, sync, embedding, sync coordinator, multi-vault, team brain, daemon mode, consolidation, hybrid retrieval, review-gated capture, no model calls, provenance, external collections, ingest).
+- `docs/adr/` - the ADRs (storage, MCP, sync, embedding, sync coordinator, multi-vault, team brain, daemon mode, consolidation, hybrid retrieval, review-gated capture, no model calls, provenance, external collections, ingest).
 - `docs/DAEMON_MODE.md` - operator guide for daemon mode.
 - `docs/CONSOLIDATION.md` - report-then-action vault curation.
 - `docs/RETRIEVAL_EVAL.md` - the fixed retrieval benchmark; judge any change to search by its scores before and after (`uv run python -m bench.retrieval_eval`).
