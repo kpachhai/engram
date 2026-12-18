@@ -4,7 +4,7 @@ Five minutes from "no engram" to "AI assistant has memory."
 
 ## Prerequisites
 
-- Python 3.11-3.13 (not 3.14: the pinned onnxruntime that keeps Intel Mac wheels available ships no 3.14 wheels; see the dependency comment in `pyproject.toml`)
+- Python 3.11.4-3.13 (not 3.14: the pinned onnxruntime that keeps Intel Mac wheels available ships no 3.14 wheels; see the dependency comment in `pyproject.toml`)
 - macOS or Linux (Windows via WSL works)
 - Either pip or [uv](https://docs.astral.sh/uv/) (uv recommended)
 - An MCP-aware client: Claude Code, Claude Desktop, or any other MCP-compatible AI tool

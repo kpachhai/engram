@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Python 3.11.4 or later is required.** Recovering an orphaned team vault extracts its
+  archive with tarfile's `data` filter, which Python 3.11.0-3.11.3 lack; on Debian 12's stock
+  Python 3.11.2 it failed with a TypeError. The lock no longer solves for Emscripten.
 - **click is capped below 9**, beside the typer cap: typer below 0.26 imports Click APIs that
   Click 9 removes. Dependabot now ignores versions past every deliberate cap (onnxruntime, mcp,
   fastmcp, typer, click).

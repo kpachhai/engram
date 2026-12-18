@@ -24,7 +24,7 @@ switching tools means leaving it behind. engram keeps it in files you control:
 
 ## Install
 
-Python 3.11-3.13 on macOS or Linux (Windows through WSL):
+Python 3.11.4-3.13 on macOS or Linux (Windows through WSL):
 
 ```bash
 uv tool install "git+https://github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url

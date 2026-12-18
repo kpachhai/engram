@@ -9,7 +9,7 @@ description = "Personal AI memory backend - portable, sovereign, protocol-compat
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
+requires-python = ">=3.11.4"
 authors = [
   { name = "Kiran Pachhai" },
 ]
@@ -133,8 +133,9 @@ include = [
 # wheel, falls back to fastembed 0.7.4 there and locks its pillow<12 for every
 # Python. This narrows the lock only; requires-python, which is what pip and
 # `uv tool install` read, stays open, so no installer backtracks to an older
-# engram on 3.14.
-environments = ["python_version < '3.14'"]
+# engram on 3.14. Emscripten is left out because onnxruntime ships no wheel
+# for it, and a fresh solve fails on that split.
+environments = ["python_version < '3.14' and sys_platform != 'emscripten'"]
 
 [tool.ruff]
 line-length = 100
