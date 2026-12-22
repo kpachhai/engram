@@ -21,7 +21,7 @@ engram/
 ├── pyproject.toml                    # PEP 621 + ruff + mypy + pytest config
 ├── uv.lock                           # locked dependencies
 ├── .pre-commit-config.yaml           # ruff + mypy + pii-scan on changed files
-├── .github/workflows/ci.yml          # CI matrix (3.11-3.13 × ubuntu+macos)
+├── .github/workflows/ci.yml          # workflow file; hosted Actions jobs do not run (gate: release-check.sh)
 ├── .github/dependabot.yml            # weekly uv + GitHub Actions update PRs
 ├── .githooks/                        # vendored PII + vocabulary gates, verify-gates.sh
 ├── scripts/release-check.sh          # local release gate (every CI check, plus wheel smoke)
@@ -95,7 +95,7 @@ These are the load-bearing properties that every change must preserve:
 
 ## PII Discipline
 
-This repo is publicly forkable. Follow the global PII rules in `~/.claude/CLAUDE.md` ("PII Discipline (publishable repos)" + "Pre-Write Checklist for Publishable Repos") plus these engram-specific notes:
+This repo is publicly forkable, so nothing committed may identify a person, an employer or a machine. Before writing any committed file, check it for real names, email addresses, employer or company brand names, home-directory paths, companion-repo paths, keys and secrets; the rules below say where each is allowed:
 
 - **A real maintainer name is permitted in exactly two places** in committed content: the `pyproject.toml` `authors` field (the project-attribution exception, same as `package.json` `"author"`) and the copyright line in `LICENSE`'s appendix. Nowhere else.
 - **No employer or company brand names** in source, tests, docs, ADRs, or commit messages. The pinned-invariants list, the ADRs and the guides should all be readable by any forker without context about who built engram.
@@ -107,7 +107,7 @@ Run the Pre-Write Checklist before writing or editing any file in this repo. If 
 
 ## Coding conventions
 
-Follow the global rules in `~/.claude/CLAUDE.md` (use hyphens or semicolons instead of em-dashes, no emojis unless asked, fail-fast error handling, descriptive names, surgical changes only). Engram-specific additions:
+Use hyphens or semicolons instead of em dashes; no emojis unless asked; fail fast and loudly, never swallowing an error; use descriptive names; make surgical changes, touching only what the task needs. Engram-specific additions:
 
 - **Pydantic at every boundary.** All MCP I/O, all config files, all bundle manifests use Pydantic models with `model_config = ConfigDict(extra="forbid")` for inputs and `extra="ignore"` for outputs. New fields are additive only.
 - **Atomic writes.** All file mutations go through `engram.utils.atomic_write.atomic_write_text` or `atomic_write_bytes` (tempfile + fsync + rename). Never write to the destination path directly. Enforced by `test_file_mutations_go_through_atomic_write`, which holds a reasoned allowlist of the remaining direct-write sites; a new one fails there.
@@ -122,7 +122,7 @@ Follow the global rules in `~/.claude/CLAUDE.md` (use hyphens or semicolons inst
 ```bash
 uv sync --all-extras --dev          # install + lock deps
 uv run pytest -q                     # full suite; its `integration` tests download the model, so it needs network
-uv run pytest -m "not integration" -q  # offline suite, as CI's test jobs run it
+uv run pytest -m "not integration" -q  # offline suite, as release-check.sh runs it on its later Pythons
 uv run ruff format                   # auto-format
 uv run ruff check --fix              # lint + auto-fix
 uv run mypy                          # strict type-check (prints its own file count)
@@ -162,7 +162,7 @@ The CLI is self-documenting (`engram --help`, `engram <cmd> --help`); recipes fo
 - **Harvest state:** `<vault>/.indexes/harvest/` holds per-machine harvest state (review reports, scan state, locks); gitignored with the rest of `.indexes/`.
 - **MCP server:** stdio at the client boundary. No HTTP. No network listener. No telemetry. A per-vault Unix Domain Socket sits between the ``engram serve`` proxy and the daemon process that owns the vault - UDS is local IPC, not a network listener. Filesystem perms (0o600) plus ``SO_PEERCRED``/``getpeereid`` enforce same-UID access. The daemon calls ``os.setsid()`` after fork so it survives proxy exit (e.g. Claude Code session close) and does not die with the proxy's process group.
 - **`delete_thought` confirmation contract:** the MCP `delete_thought(id, confirm)` tool requires `confirm` to be passed explicitly (no default). Always call once with `confirm=False` first - the response carries metadata + the first ~200 chars of the body - show that preview to the user, then call again with `confirm=True` only after explicit user approval. Each call deletes at most one thought; bulk delete-by-search is intentionally not supported via MCP. The `engram delete <id>` CLI parallels this with a typed-string (`delete`) confirmation gate and a `--dry-run` flag.
-- **CI matrix:** Python 3.11, 3.12 and 3.13, macOS + Ubuntu. ruff + ruff-format + mypy + pytest + coverage all gate the merge.
+- **Gate:** GitHub Actions jobs do not run for this repository. `scripts/release-check.sh` runs ruff, ruff-format, mypy, the repo gates and pytest across Python 3.11, 3.12 and 3.13 locally (coverage on the first), then builds and smoke-tests the wheel.
 
 ## See also
 
@@ -170,7 +170,5 @@ The CLI is self-documenting (`engram --help`, `engram <cmd> --help`); recipes fo
 - `docs/DAEMON_MODE.md` - operator guide for daemon mode.
 - `docs/CONSOLIDATION.md` - report-then-action vault curation.
 - `docs/RETRIEVAL_EVAL.md` - the fixed retrieval benchmark; judge any change to search by its scores before and after (`uv run python -m bench.retrieval_eval`).
-
-## Refactoring Guardrails
 
 @.claudecode.md

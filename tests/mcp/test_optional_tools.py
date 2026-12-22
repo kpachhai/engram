@@ -136,6 +136,16 @@ async def test_a_flag_set_false_leaves_only_its_tool_out(
     assert await names(build(vault, McpConfig.model_validate({flag: False}))) == TWELVE - {tool}
 
 
+@pytest.mark.parametrize("build", [_single, _multi])
+async def test_both_flags_set_false_leave_the_other_ten_tools(
+    vault: VaultStorage, build: _Builder
+) -> None:
+    both_off = McpConfig(serve_memory_files=False, serve_search_collections=False)
+    served = await names(build(vault, both_off))
+    assert served == TWELVE - {"memory_files", "search_collections"}
+    assert len(served) == 10
+
+
 def test_a_misspelt_flag_is_refused() -> None:
     with pytest.raises(ValidationError, match="serve_memory_file"):
         McpConfig.model_validate({"serve_memory_file": False})

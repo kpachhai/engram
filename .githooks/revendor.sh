@@ -36,7 +36,7 @@ while [ $# -gt 0 ]; do
     --manifest) shift; [ $# -gt 0 ] || die "--manifest needs a file"; MANIFEST="$1"; MANIFEST_GIVEN=1 ;;
     --manifest=*) MANIFEST="${1#--manifest=}"; MANIFEST_GIVEN=1 ;;
     -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
-    *) die "unrecognised option: $1 (expected --source <dir>)" ;;
+    *) die "unrecognised option: $1 (expected --source <dir> or --manifest <file>)" ;;
   esac
   shift
 done
@@ -77,14 +77,20 @@ sha256_of() {
 # compared by its last path part with any executable_ prefix dropped, so a
 # chezmoi path names the same file. A vendored name the manifest does not list
 # is still copied, and said so on stderr; a manifest that lists none of them
-# pins nothing and is refused. Checked before any copy.
+# pins nothing and is refused. So is one with a line that does not start with a
+# sha256: skipping it would leave the file it names unchecked. Checked before
+# any copy.
 if [ "$MANIFEST_GIVEN" = 1 ]; then
   [ -f "$MANIFEST" ] || die "manifest does not exist: $MANIFEST"
+  [ -r "$MANIFEST" ] || die "manifest cannot be read: $MANIFEST"
   pins=""
+  line_number=0
   while read -r want listed _rest; do
+    line_number=$((line_number + 1))
     case "$want" in ''|'#'*) continue ;; esac
-    [ "${#want}" -eq 64 ] || continue
-    case "$want" in *[!0123456789abcdef]*) continue ;; esac
+    bad_line="manifest line $line_number does not start with a sha256 (64 lowercase hex characters): $MANIFEST"
+    [ "${#want}" -eq 64 ] || die "$bad_line"
+    case "$want" in *[!0123456789abcdef]*) die "$bad_line" ;; esac
     listed="${listed##*/}"
     pins="$pins ${listed#executable_}=$want"
   done < <(cat "$MANIFEST"; echo)

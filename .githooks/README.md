@@ -53,9 +53,9 @@ re-vendor prints `revendor: not pinned by the manifest: <name>` for it:
 
 It refuses rather than half-applying: a source directory that does not exist, or
 that is missing any file in the vendored set, exits 2 having copied nothing. So
-does a manifest that does not exist, lists no hashes, names none of the vendored
-files (hash-only lines included), or lists a hash that differs from the source
-file of that name.
+does a manifest that does not exist, cannot be read, lists no hashes, has a line
+that does not start with a sha256, names none of the vendored files (hash-only
+lines included), or lists a hash that differs from the source file of that name.
 
 ## `vendor.lock`
 

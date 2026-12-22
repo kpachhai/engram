@@ -11,19 +11,20 @@ this repository, pinned to its tag; engram is not published to a package index.
 ## How users install a release
 
 ```bash
-uv tool install "git+ssh://git@github.com/kpachhai/engram@v<version>"           # pii-allow:repo-url
-uv tool install --force "git+ssh://git@github.com/kpachhai/engram@v<version>"   # upgrade an existing install  # pii-allow:repo-url
+uv tool install "git+https://github.com/kpachhai/engram@v<version>"           # pii-allow:repo-url
+uv tool install --force "git+https://github.com/kpachhai/engram@v<version>"   # upgrade an existing install  # pii-allow:repo-url
 ```
 
 The distribution is named `engram-mcp-server`, so a requirement that pins it, and any extras,
 go on that name:
 
 ```text
-engram-mcp-server @ git+ssh://git@github.com/kpachhai/engram@v<version>          # pii-allow:repo-url
-engram-mcp-server[ingest] @ git+ssh://git@github.com/kpachhai/engram@v<version>  # pii-allow:repo-url
+engram-mcp-server @ git+https://github.com/kpachhai/engram@v<version>          # pii-allow:repo-url
+engram-mcp-server[ingest] @ git+https://github.com/kpachhai/engram@v<version>  # pii-allow:repo-url
 ```
 
-The installer needs the same GitHub SSH access as a `git clone` of the repository.
+The repository is public, so the install needs no GitHub credentials; `git+ssh://git@github.com/...`
+works the same for anyone who prefers SSH.
 
 ## Versioning policy
 
@@ -159,7 +160,7 @@ own so it lands as a distinct event.
 ### 5. Smoke the tag
 
 ```bash
-uv tool install --force "git+ssh://git@github.com/kpachhai/engram@v${NEW}"  # pii-allow:repo-url
+uv tool install --force "git+https://github.com/kpachhai/engram@v${NEW}"  # pii-allow:repo-url
 engram --version          # expect ${NEW}
 engram doctor --help
 engram daemon stop        # a running daemon keeps the old code until restarted

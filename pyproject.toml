@@ -182,10 +182,6 @@ ignore = [
 # The N818 "must end in Error" rule would force renames that ripple through
 # the ADRs, the error_code map, and any downstream client parsing.
 "src/engram/errors.py" = ["N818"]
-# engram.llm.providers methods inherit their argument names from the
-# LLMProvider Protocol; documenting each adapter's args verbatim would
-# duplicate the Protocol docs without adding signal.
-"src/engram/llm/providers.py" = ["D417"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

@@ -24,12 +24,18 @@ DOCS = REPO_ROOT / "docs"
 QUICKSTART = DOCS / "QUICKSTART.md"
 GIT = shutil.which("git") or "git"
 
-#: Files with an in-flight change of their own. Each leaves this set when its
-#: in-flight change lands and its install lines move to git+https.
-_INSTALL_EXEMPT = frozenset({"docs/RELEASING.md", "docs/INGEST.md"})
+#: Files whose install lines are not checked. Empty: every guide is held to the rule.
+_INSTALL_EXEMPT: frozenset[str] = frozenset()
+
+#: Tag placeholders a guide may use where no released version can be named.
+_TAG_PLACEHOLDERS = frozenset({"<new-tag>", "v<version>", "v${NEW}"})
 
 #: The owner segment is matched, not named, so no username sits in this file.
-_HTTPS_INSTALL = re.compile(r"git\+https://github\.com/[^/\s]+/engram@(v\d+\.\d+\.\d+|<new-tag>)")
+_HTTPS_INSTALL = re.compile(
+    r"git\+https://github\.com/[^/\s]+/engram@(v\d+\.\d+\.\d+|"
+    + "|".join(re.escape(tag) for tag in sorted(_TAG_PLACEHOLDERS))
+    + ")"
+)
 
 
 def _tracked_markdown() -> list[Path]:
@@ -79,7 +85,7 @@ def test_install_commands_name_the_current_release() -> None:
     tags = {
         match.group(1)
         for _, line in _install_lines()
-        if (match := _HTTPS_INSTALL.search(line)) and match.group(1) != "<new-tag>"
+        if (match := _HTTPS_INSTALL.search(line)) and match.group(1) not in _TAG_PLACEHOLDERS
     }
     assert tags == {f"v{engram.__version__}"}
 

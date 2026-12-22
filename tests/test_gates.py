@@ -21,6 +21,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -432,7 +433,10 @@ def test_revendor_help_prints_the_header_comment_and_changes_nothing(tmp_path: P
 @pytest.mark.parametrize(
     ("argv", "expected"),
     [
-        (["bogus"], "unrecognised option: bogus"),
+        (
+            ["bogus"],
+            "unrecognised option: bogus (expected --source <dir> or --manifest <file>)",
+        ),
         (["--source"], "--source needs a directory"),
         ([], "no source directory"),
         (["--source="], "no source directory"),
@@ -596,6 +600,59 @@ def test_revendor_refuses_a_manifest_that_pins_none_of_the_vendored_files(
     result = _revendor(root, "--source", str(src), "--manifest", str(manifest))
     assert result.returncode == 2, result.stdout + result.stderr
     assert "manifest pins none of the vendored files" in result.stderr
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize(
+    "mangle",
+    [
+        lambda digest: digest[:-1],
+        lambda digest: digest + "0",
+        lambda digest: "g" + digest[1:],
+        lambda digest: "A" + digest[1:],
+        lambda digest: "sha256:" + digest,
+    ],
+    ids=["short", "long", "not-hex", "uppercase", "prefixed"],
+)
+def test_revendor_refuses_a_manifest_with_a_bad_hash_line(
+    tmp_path: Path, mangle: Callable[[str], str]
+) -> None:
+    """One bad line refuses the whole manifest, even beside good ones.
+
+    Skipping it would leave the file it names unpinned, so a damaged line would
+    switch off the check for exactly that scanner and still copy it.
+    """
+    root = _sandbox(tmp_path)
+    src = _chezmoi_upstream(tmp_path)
+    manifest = _manifest_for(src, tmp_path / "scanners.lock")
+    lines = manifest.read_text(encoding="utf-8").splitlines()
+    index = next(i for i, line in enumerate(lines) if line.endswith("/executable_pii-scan.sh"))
+    digest, name = lines[index].split()
+    lines[index] = f"{mangle(digest)}  {name}"
+    manifest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    before = _snapshot(root)
+    result = _revendor(root, "--source", str(src), "--manifest", str(manifest))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert f"manifest line {index + 1} does not start with a sha256" in result.stderr
+    assert _snapshot(root) == before
+
+
+@pytest.mark.skipif(
+    hasattr(os, "geteuid") and os.geteuid() == 0,
+    reason="root can read a mode-000 file, so the manifest would parse",
+)
+def test_revendor_refuses_a_manifest_it_cannot_read(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    src = _chezmoi_upstream(tmp_path)
+    manifest = _manifest_for(src, tmp_path / "scanners.lock")
+    manifest.chmod(0o000)
+    before = _snapshot(root)
+    try:
+        result = _revendor(root, "--source", str(src), "--manifest", str(manifest))
+    finally:
+        manifest.chmod(0o644)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert f"revendor: manifest cannot be read: {manifest}" in result.stderr
     assert _snapshot(root) == before
 
 

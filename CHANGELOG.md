@@ -13,9 +13,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.pptx` or `.epub` whose members add up to more than ten times `--max-bytes` uncompressed,
   before a converter unpacks it.
 - **CI actions are pinned to commit SHAs**, each with its version tag in a comment.
+- **engram's standard-library log lines go through the configured `log_level`, `log_format` and
+  secret redaction**, on stderr for `engram serve --no-daemon` and in the daemon log file. The
+  daemon log's text lines change form.
+- **Re-vendored the PII and planning-vocabulary gates.** Employer brands are read from an
+  `employer_brands` array, the ratchet fails when its scanner cannot run, and `revendor.sh`
+  checks source hashes against a manifest; a manifest with a malformed line is refused.
+
+### Added
+
+- `engram init` writes `~/.config/engram/config.yaml` when none exists (`--no-user-config`
+  skips it).
+- `capture_thought` returns `resolve_candidates` for a new Resolution with no `resolves` link
+  (`capture.resolve_candidates_max`, default 3).
+- `brief.open_max_age_days` collapses older open loops into one line (off by default).
+- `mcp.serve_memory_files` and `mcp.serve_search_collections` (default true) leave those tools
+  unregistered when set to false.
 
 ### Changed
 
+- **Every MCP tool description is written once**; the multi-vault server appends a multi-vault
+  note, and `fetch` now states `thought: null` for an unknown id in both.
+- **The Claude Code plugin no longer registers the `SessionEnd` and `PreCompact` harvest
+  hooks.** Add them by hand per docs/CLAUDE_CODE_HOOKS.md.
+- **Install commands use git+https.**
 - **Python 3.11.4 or later is required.** Recovering an orphaned team vault extracts its
   archive with tarfile's `data` filter, which Python 3.11.0-3.11.3 lack; on Debian 12's stock
   Python 3.11.2 it failed with a TypeError. The lock no longer solves for Emscripten.
@@ -24,6 +45,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fastmcp, typer, click).
 - **pytest-asyncio's fixture loop scope is set** to `function`, so an upgrade cannot change it
   silently.
+
+### Removed
+
+- The generic persona preamble from `.claudecode.md`.
+- The unused `engram.cli.serve_multivault` module; `engram serve` and `engram sync` now build
+  their sync settings in one place, so `signed_pull_required` cannot be dropped by a copy.
+
+### Docs
+
+- One setup route each for Claude Code and Claude Desktop; the tool count is corrected to
+  twelve; CONTRIBUTING names `scripts/release-check.sh` as the gate.
 
 ## [1.0.1] - 2026-12-07
 
