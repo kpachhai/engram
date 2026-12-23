@@ -403,6 +403,16 @@ def test_load_devkit_identity_returns_none_when_absent(fake_home: Path) -> None:
     assert load_devkit_identity() is None
 
 
+def test_load_devkit_identity_returns_none_when_folder_is_unreadable(fake_home: Path) -> None:
+    folder = loader_module._DEVKIT_IDENTITY_PATH.parent
+    folder.mkdir(parents=True, exist_ok=True)
+    folder.chmod(0o000)
+    try:
+        assert load_devkit_identity() is None
+    finally:
+        folder.chmod(0o700)
+
+
 def test_load_devkit_identity_returns_none_when_empty_username(fake_home: Path) -> None:
     identity_path = loader_module._DEVKIT_IDENTITY_PATH
     identity_path.parent.mkdir(parents=True, exist_ok=True)

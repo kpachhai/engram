@@ -96,12 +96,10 @@ def _load_yaml_dict(path: Path) -> dict[str, Any]:
 def load_devkit_identity() -> str | None:
     """Return ``github_username`` from ``~/.config/devkit/identity.json`` if present.
 
-    Returns ``None`` when the file is absent, malformed, or lacks the field.
-    devkit is a soft dependency: an absent or malformed file falls through to
+    Returns ``None`` when the file is absent, unreadable, malformed, or lacks the field.
+    devkit is a soft dependency: such a file falls through to
     ``None`` rather than raising.
     """
-    if not _DEVKIT_IDENTITY_PATH.exists():
-        return None
     try:
         data = json.loads(_DEVKIT_IDENTITY_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError, ValueError):
