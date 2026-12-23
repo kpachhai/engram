@@ -32,6 +32,7 @@ from engram.embedding.fastembed import DOWNLOAD_COMMAND, FastEmbedProvider
 from engram.embedding.protocol import EmbeddingProvider
 from engram.errors import EmbeddingError
 from engram.errors import IndexError as EngramIndexError
+from engram.memfiles.store import SOURCE as MEMORY_FILE_SOURCE
 from engram.storage.facade import VaultStorage
 from engram.storage.markdown import read_thought
 from engram.storage.reindex import ReindexMode, reindex_vault
@@ -636,6 +637,32 @@ def _check_link_index_consistency(report: DoctorReport, storage: VaultStorage) -
     )
 
 
+def _check_optional_tools(
+    report: DoctorReport, config: EffectiveConfig, storage: VaultStorage
+) -> None:
+    """WARN about an optional tool whose store is in use here but whose flag was never set.
+
+    Both tools were on by default before 2.0, so an upgrade drops them without an error.
+    """
+    unset: list[str] = []
+    if "serve_memory_files" not in config.mcp.model_fields_set:
+        row = storage.conn.execute(
+            "SELECT 1 FROM thoughts WHERE source = ? LIMIT 1", (MEMORY_FILE_SOURCE,)
+        ).fetchone()
+        if row is not None:
+            unset.append("mcp.serve_memory_files")
+    if config.collections and "serve_search_collections" not in config.mcp.model_fields_set:
+        unset.append("mcp.serve_search_collections")
+    if not unset:
+        return
+    report.add(
+        check_codes.OPTIONAL_TOOLS,
+        CheckStatus.WARN,
+        f"in use here but not served to MCP clients (off by default since 2.0): set "
+        f"{' and '.join(unset)} to true to serve, or false to keep off",
+    )
+
+
 def _maybe_repair(
     report: DoctorReport,
     storage: VaultStorage,
@@ -864,6 +891,7 @@ def run_diagnostics(
         _check_pending_embeddings(report, storage)
         _check_fts_index_consistency(report, storage)
         _check_link_index_consistency(report, storage)
+        _check_optional_tools(report, config, storage)
 
         if repair:
             _maybe_repair(report, storage, embedder, remove_orphans=remove_orphans)

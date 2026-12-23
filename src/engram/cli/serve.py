@@ -142,7 +142,7 @@ def extra_vaults_for(config: EffectiveConfig) -> list[VaultMount]:
     An entry counts when its ``name`` differs from ``config.vault_name``, whether
     or not its path exists. Any entry at all makes ``engram serve`` build the
     multi-vault server, with routing and the team-vault capture gate; none means
-    ``build_server``. Both serve the same twelve tools.
+    ``build_server``. Both serve the same tools.
     """
     return [v for v in (config.vaults or []) if v.name != config.vault_name]
 

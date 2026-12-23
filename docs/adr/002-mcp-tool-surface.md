@@ -12,7 +12,7 @@ MCP is also the hot path. Operations that a person runs deliberately and rarely 
 
 ## Decision
 
-engram serves twelve MCP tools. Five form the read/write core:
+engram serves ten MCP tools by default. Five form the read/write core:
 
 | Tool | Purpose |
 |---|---|
@@ -22,7 +22,7 @@ engram serves twelve MCP tools. Five form the read/write core:
 | `thought_stats()` | Aggregate counts by prefix and portability. |
 | `fetch(id)` | Return one thought by id. Returns null, not an error, for an unknown id. |
 
-Seven more cover curation, context and adjacent stores:
+Five more cover curation and context:
 
 | Tool | Purpose |
 |---|---|
@@ -31,12 +31,17 @@ Seven more cover curation, context and adjacent stores:
 | `link_thoughts(from_id, to_id, link_type?, remove?)` | Add or remove a typed link between two thoughts. |
 | `verify_thought(id, ...)` | Record that a thought's sources were checked (ADR 013). |
 | `get_context(query?, max_chars?, include_sensitive?)` | A compact session brief. |
-| `memory_files(command, ...)` | A `/memories` file tree kept as thoughts, for clients whose model expects file-shaped memory. |
-| `search_collections(query, collections?, k?)` | Keyword search over configured folders engram does not own (ADR 014). |
 
-Two of these, `memory_files` and `search_collections`, serve optional stores. A machine that uses neither can leave them out with `mcp.serve_memory_files: false` and `mcp.serve_search_collections: false` in the per-user config. Both default to `true` through v1.x; turning either off by default is a changed default and waits for v2.0.
+Two more serve optional stores and are off by default:
 
-The surface is stable for the v1.x lifetime. New capabilities arrive as new tools or new optional fields; existing tools never change shape. A field rename, a removed field or a changed default is a breaking change and waits for v2.0.
+| Tool | Turned on by | Purpose |
+|---|---|---|
+| `memory_files(command, ...)` | `mcp.serve_memory_files: true` | A `/memories` file tree kept as thoughts, for clients whose model expects file-shaped memory. |
+| `search_collections(query, collections?, k?)` | `mcp.serve_search_collections: true` | Keyword search over configured folders engram does not own (ADR 014). |
+
+Every listed tool costs a client context whether or not it is called, which buys nothing on a machine that keeps neither store. The flags live in the per-user config. Both defaulted to `true` through v1.x; a changed default is a breaking change, so the switch to `false` waited for v2.0. `engram doctor` warns when a machine uses one of these stores and never set its flag.
+
+The surface is stable within a major version. New capabilities arrive as new tools or new optional fields; existing tools never change shape. A field rename, a removed field or a changed default is a breaking change and waits for the next major version.
 
 Every tool is deterministic: engram calls no model (ADR 012).
 
@@ -44,20 +49,20 @@ Every tool is deterministic: engram calls no model (ADR 012).
 
 ### Positive
 
-* A prompt written against any v1.x release keeps working against every later v1.x release.
+* A prompt written against any release keeps working against every later release of the same major version.
 * The freeze is a forcing function on design: new ideas land as new tools, not as changes to existing ones.
 * The MCP surface stays small enough to read in one sitting; everything operational lives in the CLI.
 
 ### Negative
 
-* Some shapes are fixed early and cannot be redesigned within v1.x (for example metadata as a dict instead of named parameters).
+* Some shapes are fixed early and cannot be redesigned within a major version (for example metadata as a dict instead of named parameters).
 * `fetch` returning null for an unknown id requires clients to tell null from an error response. That is the right answer, since it separates "no row" from "tool failed", but it needs the contract stated in the schema.
 
 ## Alternatives considered
 
 * **A bigger surface (export, vault management, model swaps as tools)** - rejected. CLI commands (`engram reindex`, `engram doctor`, `engram export`, `engram team-vault`) cover these. MCP is for the read/write hot path.
 * **A smaller surface (capture and search only)** - rejected. Listing, stats and fetch-by-id are what prompts use to page, audit and follow up on a search.
-* **Versioned tool names from day one (`capture_thought_v1`)** - rejected as premature. If a v2 ever ships, it can introduce new names then.
+* **Versioned tool names from day one (`capture_thought_v1`)** - rejected as premature. A major version that changes a tool's shape can introduce new names then.
 
 ## References
 

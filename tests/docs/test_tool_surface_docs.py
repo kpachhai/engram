@@ -24,6 +24,7 @@ from engram.config.models import (
     BriefConfig,
     CaptureConfig,
     EffectiveConfig,
+    McpConfig,
     SyncConfig,
 )
 from engram.mcp.deps import HandlerDeps
@@ -52,10 +53,12 @@ CORE_TOOLS = frozenset(
         "link_thoughts",
         "verify_thought",
         "get_context",
-        "memory_files",
-        "search_collections",
     }
 )
+#: Tools served only when their ``mcp.serve_*`` flag is set to true.
+OPTIONAL_TOOLS = frozenset({"memory_files", "search_collections"})
+#: The sentence that opens a doc's list of the optional tools, after the default ones.
+OPTIONAL_LEAD = "Two more are off by default"
 #: Tools engram served while it still called a model; it calls none now.
 RETIRED_TOOLS = frozenset({"summarize_thought", "synthesize_thoughts"})
 
@@ -122,16 +125,21 @@ def vault(tmp_path: Path) -> Generator[VaultStorage, None, None]:
     storage.close()
 
 
-def _single(storage: VaultStorage) -> FastMCP[Any]:
+#: Both optional tools switched on, so a server lists everything the docs may name.
+ALL_ON = McpConfig(serve_memory_files=True, serve_search_collections=True)
+
+
+def _single(storage: VaultStorage, mcp_config: McpConfig | None = None) -> FastMCP[Any]:
     return build_server(
         storage,
         _Embedder(),
         default_user="surface-tester",
         index_dir=storage.thoughts_dir.parent / ".indexes",
+        mcp_config=mcp_config,
     )
 
 
-def _multi(storage: VaultStorage) -> FastMCP[Any]:
+def _multi(storage: VaultStorage, mcp_config: McpConfig | None = None) -> FastMCP[Any]:
     registry = VaultRegistry()
     registry.mount(name="primary", storage=storage, role="primary")
     root = storage.thoughts_dir.parent
@@ -146,6 +154,7 @@ def _multi(storage: VaultStorage) -> FastMCP[Any]:
         aggregator=AggregatorConfig(),
         capture=CaptureConfig(),
         brief=BriefConfig(),
+        mcp=mcp_config or McpConfig(),
     )
     embedder = _Embedder()
     deps = HandlerDeps(
@@ -156,8 +165,13 @@ def _multi(storage: VaultStorage) -> FastMCP[Any]:
     return build_multivault_server(registry, embedder, deps, default_user="surface-tester")
 
 
-async def _served(build: Callable[[VaultStorage], FastMCP[Any]], storage: VaultStorage) -> set[str]:
-    async with Client(build(storage)) as client:
+_Builder = Callable[[VaultStorage, McpConfig | None], FastMCP[Any]]
+
+
+async def _served(
+    build: _Builder, storage: VaultStorage, mcp_config: McpConfig | None = None
+) -> set[str]:
+    async with Client(build(storage, mcp_config)) as client:
         return {tool.name for tool in await client.list_tools()}
 
 
@@ -219,8 +233,26 @@ async def test_multivault_server_serves_the_same_tools(vault: VaultStorage) -> N
     assert not multi & RETIRED_TOOLS
 
 
+@pytest.mark.parametrize(
+    ("path", "heading", "pattern"),
+    [
+        pytest.param(README, README_SECTION, _README_TOOL, id="README"),
+        pytest.param(ARCHITECTURE, ARCHITECTURE_SECTION, _TABLE_TOOL, id="ARCHITECTURE"),
+    ],
+)
+async def test_docs_list_the_optional_tools_apart_from_the_default_ones(
+    vault: VaultStorage, path: Path, heading: str, pattern: re.Pattern[str]
+) -> None:
+    default, lead, optional = _section(path, heading).partition(OPTIONAL_LEAD)
+    assert lead, f"{path.name} lacks: {OPTIONAL_LEAD}"
+    assert set(pattern.findall(default)) == await _served(_multi, vault)
+    assert set(pattern.findall(optional)) == OPTIONAL_TOOLS
+    for flag in ("mcp.serve_memory_files", "mcp.serve_search_collections"):
+        assert flag in optional, f"{path.name} does not say how to turn {flag} on"
+
+
 async def test_readme_lists_every_served_tool_and_no_other(vault: VaultStorage) -> None:
-    served = await _served(_multi, vault)
+    served = await _served(_multi, vault, ALL_ON)
     documented = _README_TOOL.findall(_section(README, README_SECTION))
     assert sorted(served - set(documented)) == [], "served but missing from README"
     assert sorted(set(documented) - served) == [], "named in README but not served"
@@ -228,7 +260,7 @@ async def test_readme_lists_every_served_tool_and_no_other(vault: VaultStorage) 
 
 
 async def test_architecture_table_lists_every_served_tool_and_no_other(vault: VaultStorage) -> None:
-    served = await _served(_multi, vault)
+    served = await _served(_multi, vault, ALL_ON)
     documented = _TABLE_TOOL.findall(_section(ARCHITECTURE, ARCHITECTURE_SECTION))
     assert sorted(served - set(documented)) == [], "served but missing from ARCHITECTURE"
     assert sorted(set(documented) - served) == [], "named in ARCHITECTURE but not served"
@@ -280,30 +312,30 @@ def test_no_doc_states_another_tool_count() -> None:
 @pytest.mark.parametrize(
     ("text", "flagged"),
     [
-        ("you should see ten engram tools registered", True),
-        ("The ten MCP tools are deterministic", True),
-        ("The ten\nMCP tools are deterministic", True),
-        ("Ten tools, all deterministic", True),
+        ("you should see twelve engram tools registered", True),
+        ("The twelve MCP tools are deterministic", True),
+        ("The twelve\nMCP tools are deterministic", True),
+        ("Twelve tools, all deterministic", True),
         ("keep the eleven-tool core stable", True),
-        ("Twelve MCP tools", False),
-        ("Keep the twelve-tool core stable", False),
-        ("twelve tools against engraph's 25", False),
+        ("Ten MCP tools", False),
+        ("Keep the ten-tool core stable", False),
+        ("ten tools against engraph's 25", False),
         ("it often tools around", False),
     ],
 )
 def test_the_count_scanner_discriminates(tmp_path: Path, text: str, flagged: bool) -> None:
     doc = tmp_path / "doc.md"
     doc.write_text(text, encoding="utf-8")
-    assert bool(_misstated_counts([doc], 12)) is flagged
+    assert bool(_misstated_counts([doc], 10)) is flagged
 
 
-def test_a_planted_ten_in_quickstart_is_caught(tmp_path: Path) -> None:
+def test_a_planted_twelve_in_quickstart_is_caught(tmp_path: Path) -> None:
     copy = tmp_path / "QUICKSTART.md"
     copy.write_text(
-        QUICKSTART.read_text(encoding="utf-8") + "\nyou should see ten tools registered\n",
+        QUICKSTART.read_text(encoding="utf-8") + "\nyou should see twelve tools registered\n",
         encoding="utf-8",
     )
-    assert "QUICKSTART.md: ten tools" in _misstated_counts([copy], len(CORE_TOOLS))
+    assert "QUICKSTART.md: twelve tools" in _misstated_counts([copy], len(CORE_TOOLS))
 
 
 async def test_quickstart_names_every_served_tool(vault: VaultStorage) -> None:
@@ -342,10 +374,8 @@ def description_drift(single: dict[str, str], multi: dict[str, str]) -> list[str
     )
 
 
-async def _descriptions(
-    build: Callable[[VaultStorage], FastMCP[Any]], storage: VaultStorage
-) -> dict[str, str]:
-    async with Client(build(storage)) as client:
+async def _descriptions(build: _Builder, storage: VaultStorage) -> dict[str, str]:
+    async with Client(build(storage, ALL_ON)) as client:
         return {tool.name: tool.description or "" for tool in await client.list_tools()}
 
 

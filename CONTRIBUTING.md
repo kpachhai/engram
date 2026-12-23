@@ -8,11 +8,11 @@ regardless of which AI client calls it.
 
 ## The MCP surface is the contract
 
-- **Keep the twelve-tool core stable** (pinned invariant 6 in `CLAUDE.md`; the full
-  surface is twelve tools, see ADR 002, ADR 012 and ADR 014). The MCP wire
-  format is stable for v1.x: only non-breaking additions are permitted - new optional
+- **Keep the ten-tool core stable** (pinned invariant 6 in `CLAUDE.md`; the full
+  surface adds two optional tools, see ADR 002, ADR 012 and ADR 014). The MCP wire
+  format is stable within a major version: only non-breaking additions are permitted - new optional
   fields, new tools. A field rename, a removed field, or a changed default is breaking
-  and warrants v2.0, not a v1.x PR.
+  and waits for the next major version.
 - **Pydantic at the boundary, additive only.** New fields ship with safe defaults
   (`extra="ignore"` on outputs); existing fields are never removed (invariant 7,
   forward-compatible markdown).

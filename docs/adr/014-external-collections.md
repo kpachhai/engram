@@ -93,7 +93,8 @@ Constraints that shaped the design:
 
 ## Consequences
 
-- The MCP surface has a separate tool, `search_collections`, additive under v1.x.
+- The MCP surface has a separate tool, `search_collections`, added under v1.x and off by
+  default since v2.0 (ADR 002).
 - `engram collections list | index | search` manage and query collections locally.
   `engram doctor` reports one `collection_indexes` row covering every configured
   collection (FAIL when one overlaps a vault, WARN when one cannot be searched yet), and

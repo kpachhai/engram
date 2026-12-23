@@ -18,13 +18,17 @@ from engram.storage.facade import VaultStorage
 from tests.mcp.test_withhold_bodies import _call, _deps, _Embedder, _open
 
 
+def _mcp_config(withhold: Sequence[Portability]) -> McpConfig:
+    return McpConfig(serve_search_collections=True, withhold_bodies_for=list(withhold))
+
+
 def _single(
     storage: VaultStorage, collections: Sequence[CollectionConfig], withhold: Sequence[Portability]
 ) -> FastMCP[Any]:
     return build_server(
         storage,
         _Embedder(),
-        mcp_config=McpConfig(withhold_bodies_for=list(withhold)),
+        mcp_config=_mcp_config(withhold),
         collections=collections,
     )
 
@@ -33,7 +37,9 @@ def _multi(
     storage: VaultStorage, collections: Sequence[CollectionConfig], withhold: Sequence[Portability]
 ) -> FastMCP[Any]:
     deps = _deps(storage, withhold)
-    deps.config = deps.config.model_copy(update={"collections": list(collections)})
+    deps.config = deps.config.model_copy(
+        update={"collections": list(collections), "mcp": _mcp_config(withhold)}
+    )
     return build_multivault_server(deps.registry, deps.embedder, deps)
 
 

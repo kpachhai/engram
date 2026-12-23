@@ -83,6 +83,13 @@ def vault(tmp_path: Path) -> Generator[VaultStorage, None, None]:
     storage.close()
 
 
+def _mcp_config(withhold: list[Portability] | None) -> McpConfig:
+    """The tool switched on, with the default withheld tiers unless ``withhold`` names some."""
+    if withhold is None:
+        return McpConfig(serve_memory_files=True)
+    return McpConfig(serve_memory_files=True, withhold_bodies_for=withhold)
+
+
 def _single(
     storage: VaultStorage,
     withhold: list[Portability] | None = None,
@@ -90,10 +97,9 @@ def _single(
     extra: VaultStorage | None = None,
 ) -> FastMCP[Any]:
     del extra
-    kwargs: dict[str, Any] = {}
-    if withhold is not None:
-        kwargs["mcp_config"] = McpConfig(withhold_bodies_for=withhold)
-    return build_server(storage, _Embedder(), default_user="memfiles-tester", **kwargs)
+    return build_server(
+        storage, _Embedder(), default_user="memfiles-tester", mcp_config=_mcp_config(withhold)
+    )
 
 
 def _multi(
@@ -107,9 +113,6 @@ def _multi(
     if extra is not None:
         registry.mount(name="team", storage=extra, role="read-only")
     root = storage.thoughts_dir.parent
-    fields: dict[str, Any] = {}
-    if withhold is not None:
-        fields["mcp"] = McpConfig(withhold_bodies_for=withhold)
     config = EffectiveConfig(
         default_user="memfiles-tester",
         vault_path=root,
@@ -121,7 +124,7 @@ def _multi(
         aggregator=AggregatorConfig(),
         capture=CaptureConfig(),
         brief=BriefConfig(),
-        **fields,
+        mcp=_mcp_config(withhold),
     )
     deps = HandlerDeps(registry=registry, embedder=_Embedder(), config=config)
     return build_multivault_server(registry, deps.embedder, deps, default_user="memfiles-tester")

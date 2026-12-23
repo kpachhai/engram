@@ -152,8 +152,8 @@ test can show.
   + `tests/sync/test_gitops_real_git_smoke.py` cover those mock + real
   cases.
 * MCP integration with Claude Code. Wire engram into
-  `~/.config/claude-code/mcp.json` and exercise the twelve core tools
-  (capture / search / list / stats / fetch / delete / supersede / link / verify / get_context / memory_files / search_collections) in a real chat session
+  `~/.config/claude-code/mcp.json` and exercise the ten core tools
+  (capture / search / list / stats / fetch / delete / supersede / link / verify / get_context) in a real chat session
   to close that gap.
 
 ## Step-by-step

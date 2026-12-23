@@ -304,7 +304,7 @@ compat shim).
 
 ## MCP API surface
 
-Twelve tools, stable for the v1.x lifetime:
+Ten tools by default, stable within a major version:
 
 | Tool | Purpose | Side effects |
 |------|---------|--------------|
@@ -318,6 +318,12 @@ Twelve tools, stable for the v1.x lifetime:
 | `link_thoughts` | Add or remove a typed link (`relates_to`, `resolves`, `derived_from`) between two thoughts in one vault | rewrites the `links` frontmatter of the `from` thought + its link rows; enqueues git sync |
 | `verify_thought` | Record that a thought's sources were checked: bumps their `checked_at`, optionally adds sources and sets `recheck_after`, `recheck_when` or a Decision's `status` | rewrites the provenance frontmatter only (`updated_at` stays); enqueues git sync |
 | `get_context` | Compact session brief (core thoughts, open loops, recent decisions, matches for an optional `query`); `block` thoughts never, `sensitive` only with `include_sensitive`; optional `max_chars` budget | none |
+
+Two more are off by default; `mcp.serve_memory_files: true` and
+`mcp.serve_search_collections: true` in the per-user config serve them:
+
+| Tool | Purpose | Side effects |
+|------|---------|--------------|
 | `memory_files` | View, create, edit, delete and rename files under `/memories`; each file is a `Note` thought tagged `memory-file` whose path is its `legacy_id` | a write rewrites, captures or deletes a thought's markdown + SQLite row + embedding; enqueues git sync |
 | `search_collections` | Keyword (BM25) search over configured folders engram indexes but does not own; each hit gives a path, heading, line range and the folder's `contexts`, never a thought ([ADR 014](adr/014-external-collections.md)) | none; reads each collection's index read-only |
 
@@ -326,8 +332,8 @@ spans every mounted vault, only when `extra_vaults_for` in
 `src/engram/cli/serve.py` returns a vault: an entry whose name differs from the
 served vault's `vault_name` in the per-user `vaults:` list, whether or not its
 path exists, and the served vault is itself one of the listed vaults. Otherwise
-it uses `build_server`. `engram serve` serves the same twelve tools whether or not
-a second vault is mounted.
+it uses `build_server`. `engram serve` serves the same ten tools whether or not
+a second vault is mounted, plus the optional ones that are turned on.
 
 The `delete_thought` tool takes a required `confirm: bool`. AI clients
 MUST call once with `confirm=False` to obtain a metadata + body-preview
@@ -427,7 +433,7 @@ returned, not by `limit`: the results left out are the end of the page. A row in
 trimmed `content`; fetch the thought by id for the full body or a matching
 fingerprint.
 
-**API stability commitment:** these signatures and field shapes are stable for the v1.x lifetime. Only non-breaking additions (new optional fields, new optional filter dimensions, new tools) are permitted. Breaking changes warrant v2.0.
+**API stability commitment:** these signatures and field shapes are stable within a major version. Only non-breaking additions (new optional fields, new optional filter dimensions, new tools) are permitted. Breaking changes, a changed default included, warrant a new major version.
 
 ## Session brief
 

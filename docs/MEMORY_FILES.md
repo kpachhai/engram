@@ -9,7 +9,7 @@ There are two ways in:
 
 | You run | Use |
 |---|---|
-| An MCP client connected to `engram serve` | the `memory_files` tool |
+| An MCP client connected to `engram serve` | the `memory_files` tool, once turned on ([below](#over-mcp)) |
 | Your own program on a model API whose memory tool runs client-side | `engram.adapters.memory_tool` |
 
 Both run the same commands over the same files, so a file written one way is read the
@@ -48,6 +48,17 @@ both.
 
 ## Over MCP
 
+The `memory_files` tool is off by default (it was on before 2.0). To offer it to clients,
+add this to `~/.config/engram/config.yaml`:
+
+```yaml
+mcp:
+  serve_memory_files: true
+```
+
+A running daemon keeps the tools it registered at start; run `engram daemon stop` after
+changing the key, then restart the client.
+
 ```
 memory_files(command="create", path="/memories/preferences.md", file_text="Aisle seats\n")
 memory_files(command="view", path="/memories")
@@ -55,10 +66,6 @@ memory_files(command="view", path="/memories")
 
 The tool returns `{text, is_error}` and acts on the primary vault. A read-only vault answers
 `view` and refuses every change.
-
-The per-user config key `mcp.serve_memory_files` defaults to `true`; set it to `false` and
-`memory_files` is left out of the tools the client lists. A running daemon keeps
-the list it built at start; run `engram daemon stop` after changing the key.
 
 ## From your own program
 

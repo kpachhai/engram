@@ -95,7 +95,7 @@ The TencentDB Agent Memory row was read from its [README](https://github.com/Ten
 
 **engram wins when:**
 
-- You want a small, stable MCP surface: twelve tools against engraph's 25 (its [`src/serve.rs`](https://github.com/devwhodevs/engraph/blob/f9a95bc/src/serve.rs), commit `f9a95bc`, as of 2026-10-29).
+- You want a small, stable MCP surface: ten tools by default against engraph's 25 (its [`src/serve.rs`](https://github.com/devwhodevs/engraph/blob/f9a95bc/src/serve.rs), commit `f9a95bc`, as of 2026-10-29).
 - You want the prefix taxonomy + portability discipline baked in.
 - You prefer the Python ecosystem.
 

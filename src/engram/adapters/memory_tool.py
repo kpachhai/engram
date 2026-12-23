@@ -16,7 +16,7 @@ caller wants to set ``is_error`` on that result.
 Opening a vault directly takes its lock-free path, like ``engram import``: it refuses
 while ``engram serve`` or the daemon holds the vault, because two writers would race.
 A program running beside a live server reaches the same files through the server's
-``memory_files`` MCP tool instead.
+``memory_files`` MCP tool instead, once ``mcp.serve_memory_files: true`` turns it on.
 """
 
 from __future__ import annotations
@@ -175,8 +175,9 @@ class MemoryToolHandler:
         if held is not None:
             raise VaultBusyError(
                 f"vault {config.vault_name!r} is held by a running engram server "
-                f"(pid={held.get('pid', '?')}). Use its memory_files MCP tool, or stop it "
-                "with `engram daemon stop` and retry."
+                f"(pid={held.get('pid', '?')}). Use its memory_files MCP tool "
+                "(`mcp.serve_memory_files: true`), or stop it with `engram daemon stop` and "
+                "retry."
             )
         if embedder is None:
             from engram.embedding.fastembed import FastEmbedProvider

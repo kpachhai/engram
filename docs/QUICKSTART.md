@@ -19,7 +19,7 @@ Optional, only needed for specific features:
 engram installs from its public git repository, pinned to a release tag; the install needs no GitHub credentials (`git+ssh://git@github.com/...` works too if you prefer SSH).
 
 ```bash
-uv tool install "git+https://github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
+uv tool install "git+https://github.com/kpachhai/engram@v2.0.0"  # pii-allow:repo-url
 ```
 
 Or from a source clone (editable - tracks your local `git pull`s, and is the path most contributors use):
@@ -183,7 +183,7 @@ Confirm with `claude mcp list` - you should see an `engram:` line. Under the hoo
 
 Pick one route, not both: the plugin and a hand registration each start their own engram server, so every engram tool would be offered twice.
 
-Restart Claude Code. On the single-vault setup above you should see twelve engram tools registered: `capture_thought`, `search_thoughts`, `list_thoughts`, `thought_stats`, `fetch`, `delete_thought`, `supersede_thought`, `link_thoughts`, `verify_thought`, `get_context`, `memory_files`, `search_collections`. Mounting a second vault adds no tools; see [MULTI_VAULT_SETUP.md](MULTI_VAULT_SETUP.md). engram itself calls no model; [MODEL_BOUNDARY.md](MODEL_BOUNDARY.md) says what reaches your client's.
+Restart Claude Code. On the single-vault setup above you should see ten engram tools registered: `capture_thought`, `search_thoughts`, `list_thoughts`, `thought_stats`, `fetch`, `delete_thought`, `supersede_thought`, `link_thoughts`, `verify_thought`, `get_context`. Two optional tools, `memory_files` and `search_collections`, are off until you turn them on ([MEMORY_FILES.md](MEMORY_FILES.md), [COLLECTIONS.md](COLLECTIONS.md)). Mounting a second vault adds no tools; see [MULTI_VAULT_SETUP.md](MULTI_VAULT_SETUP.md). engram itself calls no model; [MODEL_BOUNDARY.md](MODEL_BOUNDARY.md) says what reaches your client's.
 
 The first session has a small (~1-2s) spawn latency while engram boots its per-vault daemon and loads the embedding model. Subsequent concurrent Claude Code sessions on the same vault attach in milliseconds - you can run two or more sessions against the same vault simultaneously. See [DAEMON_MODE.md](DAEMON_MODE.md) for the operator-facing controls (`engram daemon status`, `engram daemon stop`, etc).
 
@@ -275,7 +275,7 @@ Your Python's stdlib `sqlite3` was built without `--enable-loadable-sqlite-exten
 
 ```bash
 uv python install 3.11
-uv tool install --force "git+https://github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
+uv tool install --force "git+https://github.com/kpachhai/engram@v2.0.0"  # pii-allow:repo-url
 ```
 
 ### `engram serve` or `engram doctor` says "FTS5 ... is unavailable"

@@ -224,12 +224,12 @@ class McpConfig(BaseModel):
     #: ``[withheld: portability=<tier>]``; the session brief leaves it out. The default,
     #: ``[block]``, withholds ``block`` thoughts alone; an explicit ``[]`` withholds nothing.
     withhold_bodies_for: list[_PortabilityTier] = Field(default_factory=_withhold_block_only)
-    #: Register the ``memory_files`` tool. Off leaves it out of ``tools/list``; the default stays
-    #: on through v1.x (ADR 002).
-    serve_memory_files: bool = True
-    #: Register the ``search_collections`` tool. Off leaves it out of ``tools/list``; the default
-    #: stays on through v1.x (ADR 002).
-    serve_search_collections: bool = True
+    #: Register the ``memory_files`` tool. Off, the default since 2.0, leaves it out of
+    #: ``tools/list`` (ADR 002).
+    serve_memory_files: bool = False
+    #: Register the ``search_collections`` tool. Off, the default since 2.0, leaves it out of
+    #: ``tools/list`` (ADR 002).
+    serve_search_collections: bool = False
 
 
 #: A collection name: it is also the index file's name, so it must be a safe file name.

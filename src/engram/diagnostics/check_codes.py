@@ -205,6 +205,11 @@ ALL_RETRIEVAL_CHECK_CODES: Final[tuple[str, ...]] = (
 #: collection is configured, so ``--strict`` does not fail for people who never set one up.
 COLLECTION_INDEXES: Final[str] = "collection_indexes"
 
+#: WARN when this machine keeps memory files or configures collections but leaves the
+#: ``mcp.serve_*`` flag of the tool that serves them unset, so no client sees that tool
+#: (ADR 002). Setting the flag to true or false answers it; no row at all otherwise.
+OPTIONAL_TOOLS: Final[str] = "optional_tools"
+
 #: Canonical collection check tuple.
 ALL_COLLECTION_CHECK_CODES: Final[tuple[str, ...]] = (COLLECTION_INDEXES,)
 
@@ -245,6 +250,7 @@ __all__ = [
     "LINK_INDEX_CONSISTENCY",
     "MULTIPLE_PRIMARY_VAULTS",
     "MULTIPLE_TEAM_WRITE_VAULTS_OK",
+    "OPTIONAL_TOOLS",
     "READ_ONLY_ROLE_CONTRADICTS_AUTO_PUSH",
     "ROUTING_RULE_PRIORITY_COLLISION",
     "SERVE_CONFIG_STALE",

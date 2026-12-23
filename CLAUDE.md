@@ -90,7 +90,7 @@ These are the load-bearing properties that every change must preserve:
 3. **Portability governs where a thought goes.** `block` never leaves its vault (export refuses it, import drops it, a team vault never receives it); `sensitive` is left out of cross-vault search and `get_context` unless the caller asks for it.
 4. **Two-layer enforcement at security boundaries.** Client-side is canonical for capture-time policies (block routing, member enrollment); server-side is canonical for push-time policies (allowlists, attribution integrity, `.indexes/` containment, force-push refusal). The two layers compose - a single bypass doesn't breach the boundary.
 5. **Sender identity binds to GPG primary-key fingerprint** (40 hex), not a free-form string. Team-vault captures refuse if the local key isn't in `members.yaml`.
-6. **MCP wire format is stable for v1.x.** Only non-breaking additions (new optional fields, new tools) are permitted. Breaking changes warrant v2.0.
+6. **MCP wire format is stable within a major version.** Only non-breaking additions (new optional fields, new tools) are permitted. Breaking changes, a changed default included, wait for the next major version.
 7. **Forward-compatible markdown.** Files written by today's engram MUST be readable by every future version. New schema versions add fields with safe defaults; existing fields are never removed.
 
 ## PII Discipline

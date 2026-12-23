@@ -2,13 +2,12 @@
 
 Two factories:
 
-* :func:`build_server` - single-vault wiring exposing the twelve core tools (ten when
-  both ``mcp.serve_*`` flags are off)
+* :func:`build_server` - single-vault wiring exposing the ten core tools
   (``capture_thought``, ``search_thoughts``, ``list_thoughts``,
   ``thought_stats``, ``fetch``, ``delete_thought``, ``supersede_thought``,
-  ``link_thoughts``, ``verify_thought``, ``get_context``, ``memory_files``,
-  ``search_collections``).
-* :func:`build_multivault_server` - the same twelve tools over a
+  ``link_thoughts``, ``verify_thought``, ``get_context``), plus ``memory_files``
+  and ``search_collections`` when their ``mcp.serve_*`` flags are on.
+* :func:`build_multivault_server` - the same tools over a
   :class:`engram.multivault.registry.VaultRegistry`, with routing and the
   team-vault capture gate.
 
@@ -312,7 +311,7 @@ def build_server(
     mcp_config: McpConfig | None = None,
     collections: Sequence[CollectionConfig] = (),
 ) -> FastMCP[Any]:
-    """Wire the twelve core engram tools to a FastMCP server and return it.
+    """Wire the core engram tools to a FastMCP server and return it.
 
     Single-vault entry point. Multi-vault callers use
     :func:`build_multivault_server`.
@@ -322,7 +321,7 @@ def build_server(
     proposals waiting for review; ``None`` counts none. ``mcp_config`` names the tiers whose
     text no tool returns; ``None`` means the default, which withholds ``block`` alone; its
     ``serve_memory_files`` and ``serve_search_collections`` flags decide whether those two
-    tools are registered.
+    tools are registered; both are off by default.
     ``collections`` are the folders ``search_collections`` may search (ADR 014).
     """
     mcp_settings = mcp_config or McpConfig()
@@ -551,11 +550,11 @@ def build_multivault_server(
 ) -> FastMCP[Any]:
     """Multi-vault MCP server with routing dispatcher + capture gate.
 
-    Wires the twelve engram tools (ten when both ``mcp.serve_*`` flags are off) (
-    ``capture_thought``,
+    Wires the ten core engram tools (``capture_thought``,
     ``search_thoughts``, ``list_thoughts``, ``thought_stats``,
     ``fetch``, ``delete_thought``, ``supersede_thought``, ``link_thoughts``,
-    ``verify_thought``, ``get_context``, ``memory_files``, ``search_collections``) to a
+    ``verify_thought``, ``get_context``), plus ``memory_files`` and
+    ``search_collections`` when their ``mcp.serve_*`` flags are on, to a
     FastMCP server backed by a
     :class:`VaultRegistry`. ``capture_thought``
     consults the per-prefix routing dispatcher when no explicit ``vault:``

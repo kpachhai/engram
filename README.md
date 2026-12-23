@@ -17,7 +17,7 @@ switching tools means leaving it behind. engram keeps it in files you control:
 | Lock-in | Markdown files readable in any editor, by any tool, with or without engram |
 | Personal and work boundaries | Separate vaults, on separate machines if you want; each thought carries a portability tier (`portable`, `sensitive`, `block`) |
 | Several machines | The vault is a git repository: pull and push, and it works offline |
-| A stable interface | Twelve MCP tools, changed only by additions within a major version ([ADR 002](docs/adr/002-mcp-tool-surface.md)) |
+| A stable interface | Ten MCP tools and two optional ones, changed only by additions within a major version ([ADR 002](docs/adr/002-mcp-tool-surface.md)) |
 | Where the data lives | In one directory on your disk |
 | A store that grows noisy | `engram consolidate` reports duplicates, stale and contradicting thoughts; nothing merges without your review, and originals are archived, never deleted |
 | Model calls | None: the client's model judges, engram stores and retrieves ([ADR 012](docs/adr/012-no-model-calls.md)) |
@@ -27,15 +27,15 @@ switching tools means leaving it behind. engram keeps it in files you control:
 Python 3.11.4-3.13 on macOS or Linux (Windows through WSL):
 
 ```bash
-uv tool install "git+https://github.com/kpachhai/engram@v1.0.1"  # pii-allow:repo-url
+uv tool install "git+https://github.com/kpachhai/engram@v2.0.0"  # pii-allow:repo-url
 ```
 
 engram installs straight from its public git repository, pinned to a release tag; it is not
 published to a package index, and the install needs no GitHub credentials. If you clone over
-SSH, `git+ssh://git@github.com/kpachhai/engram@v1.0.1` works the same way.  <!-- pii-allow:repo-url -->
+SSH, `git+ssh://git@github.com/kpachhai/engram@v2.0.0` works the same way.  <!-- pii-allow:repo-url -->
 The distribution is named `engram-mcp-server`, which is the name to use with
 `uv tool uninstall` and in a requirement such as
-`engram-mcp-server @ git+https://github.com/kpachhai/engram@v1.0.1`.  <!-- pii-allow:repo-url -->
+`engram-mcp-server @ git+https://github.com/kpachhai/engram@v2.0.0`.  <!-- pii-allow:repo-url -->
 
 Python 3.14 is not supported yet: the onnxruntime range that keeps Intel Mac wheels available
 has no 3.14 wheels (see the dependency comment in `pyproject.toml`).
@@ -62,7 +62,7 @@ Full walkthrough, including Claude Desktop and troubleshooting:
 
 ## Tools exposed via MCP
 
-Twelve tools, all deterministic; engram calls no model:
+Ten tools by default, all deterministic; engram calls no model:
 
 - `capture_thought(content, metadata?)` - write a new thought; `metadata` can carry typed `links`, `sources` with `recheck_after` / `recheck_when` / `status` ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and the `entities` it is about ([docs/ENTITIES.md](docs/ENTITIES.md))
 - `search_thoughts(query, k?, filter?, mode?, recency_half_life_days?, max_chars?, max_chars_per_result?, expand_links?)` - top-k search; `mode` is `auto` (default), `hybrid`, `semantic` or `keyword`
@@ -74,10 +74,15 @@ Twelve tools, all deterministic; engram calls no model:
 - `link_thoughts(from_id, to_id, link_type?, remove?)` - add or remove a typed link (`relates_to`, `resolves`, `derived_from`) between two thoughts
 - `verify_thought(id, refs?, sources?, recheck_after?, recheck_when?, status?)` - record that a thought's evidence was checked; engram reads no source itself
 - `get_context(query?, max_chars?, include_sensitive?)` - a compact session brief: core thoughts, open loops, recent decisions and, given a `query`, matching thoughts (the CLI form is `engram brief`)
+
+Two more are off by default. Set `mcp.serve_memory_files: true` or
+`mcp.serve_search_collections: true` in `~/.config/engram/config.yaml`, then run
+`engram daemon stop`, to serve them:
+
 - `memory_files(command, path?, ...)` - a small tree of text files under `/memories` for clients whose model keeps file-shaped memory; each file is a thought ([docs/MEMORY_FILES.md](docs/MEMORY_FILES.md))
 - `search_collections(query, collections?, k?)` - keyword search over folders you declare (a repository's docs, a notes folder) that engram indexes but never writes into ([docs/COLLECTIONS.md](docs/COLLECTIONS.md))
 
-`engram serve` serves the same twelve tools whether or not a second vault is mounted; with one,
+`engram serve` serves the same ten tools whether or not a second vault is mounted; with one,
 search spans every mounted vault. `block` thoughts never leave their vault, and
 `mcp.withhold_bodies_for` keeps chosen tiers' text out of the client's model
 ([docs/MODEL_BOUNDARY.md](docs/MODEL_BOUNDARY.md)). Search modes, filters and response budgets

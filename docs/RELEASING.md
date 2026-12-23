@@ -30,7 +30,7 @@ works the same for anyone who prefers SSH.
 
 `engram-mcp-server` follows [Semantic Versioning](https://semver.org/):
 
-- **MAJOR** (v2.0.0): breaking changes to the MCP wire format or storage schema. Per the API stability commitment in [ADR 002](adr/002-mcp-tool-surface.md), the v1.x line is stable for the lifetime of v1; only non-breaking additions ship as MINOR / PATCH.
+- **MAJOR** (v2.0.0): breaking changes to the MCP wire format, the default tool set or the storage schema. Per the API stability commitment in [ADR 002](adr/002-mcp-tool-surface.md), the surface is stable within a major version; only non-breaking additions ship as MINOR / PATCH.
 - **MINOR** (X.Y.0 -> X.(Y+1).0): new MCP tools, new CLI subcommands, new doctor codes, new optional fields, new opt-in features. Backwards compatible.
 - **PATCH** (X.Y.Z -> X.Y.(Z+1)): bug fixes, documentation improvements, security fixes that don't change behaviour, dependency bumps.
 

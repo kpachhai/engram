@@ -5,10 +5,10 @@ model. Inputs use ``extra="forbid"`` so unknown fields surface as clear
 validation errors; outputs use ``extra="ignore"`` so the tool implementation
 can pass extra context internally without polluting the wire format.
 
-API stability: these shapes are stable for the v1.x lifetime. Only
+API stability: these shapes are stable within a major version. Only
 non-breaking additions are permitted (new optional fields, new tools, new
 optional filter dimensions).
-Breaking changes warrant v2.0.
+Breaking changes warrant a new major version.
 """
 
 from __future__ import annotations
@@ -290,7 +290,7 @@ class ResolveCandidate(BaseModel):
 class CaptureOutput(BaseModel):
     """Output of ``capture_thought``: the freshly captured thought's identity.
 
-    ``index_state`` is additive in the v1.x stability commitment: clients that
+    ``index_state`` was an additive field: clients that
     ignore the field continue to work, clients that read it get a real-time
     signal when the SQLite index write failed. ``"ok"`` means the row was
     inserted; ``"failed"`` means the markdown is on disk but the index row

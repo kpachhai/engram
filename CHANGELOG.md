@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-22
+
+Two optional MCP tools are now off by default. The store is unchanged: 2.0.0 reads and writes
+the same markdown and the same index version as 1.x, so no reindex is needed.
+
+### Upgrading from 1.x
+
+- **`memory_files` and `search_collections` are no longer listed unless you ask for them.**
+  Nothing errors: a client just stops seeing the tools. No data is lost; memory files stay
+  thoughts that `search_thoughts` finds and sync carries, and collections stay searchable with
+  `engram collections search`.
+- **To keep them**, upgrade first, then add the ones you use to `~/.config/engram/config.yaml`:
+
+  ```yaml
+  mcp:
+    serve_memory_files: true
+    serve_search_collections: true
+  ```
+
+- **Run `engram daemon stop` after upgrading and after changing these keys**, then restart the
+  client; a running daemon keeps its old code and tool list.
+- **`engram doctor` warns** (`optional_tools`) when a machine has memory files or configured
+  collections and the matching key is not set. Setting it to `true` or `false` clears the
+  warning.
+- **Going back to 1.x: remove both keys first.** Releases before 2.0.0 do not know them and
+  refuse a config that has them.
+- **The Claude Code plugin stops harvesting on its own** (see Changed). Add the hooks by hand
+  if you relied on them.
+- **Python 3.11.4 is the new minimum.**
+
 ### Security
 
 - **Zip-based documents are capped when unpacked.** `engram ingest` refuses a `.docx`, `.xlsx`,
@@ -27,11 +57,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `capture_thought` returns `resolve_candidates` for a new Resolution with no `resolves` link
   (`capture.resolve_candidates_max`, default 3).
 - `brief.open_max_age_days` collapses older open loops into one line (off by default).
-- `mcp.serve_memory_files` and `mcp.serve_search_collections` (default true) leave those tools
-  unregistered when set to false.
+- `mcp.serve_memory_files` and `mcp.serve_search_collections` decide whether those tools are
+  registered.
+- `engram doctor` row `optional_tools`, shown only when one of those tools has data here and
+  its key is not set.
 
 ### Changed
 
+- **Breaking: the default MCP tool set is ten tools, not twelve.** `mcp.serve_memory_files` and
+  `mcp.serve_search_collections` default to `false`
+  ([ADR 002](docs/adr/002-mcp-tool-surface.md)).
 - **Every MCP tool description is written once**; the multi-vault server appends a multi-vault
   note, and `fetch` now states `thought: null` for an unknown id in both.
 - **The Claude Code plugin no longer registers the `SessionEnd` and `PreCompact` harvest
@@ -54,8 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Docs
 
-- One setup route each for Claude Code and Claude Desktop; the tool count is corrected to
-  twelve; CONTRIBUTING names `scripts/release-check.sh` as the gate.
+- One setup route each for Claude Code and Claude Desktop; the docs state ten default tools
+  and two optional ones; CONTRIBUTING names `scripts/release-check.sh` as the gate.
 
 ## [1.0.1] - 2026-12-07
 
@@ -143,6 +178,7 @@ The initial release. What it contains:
 - **Claude Code plugin** in `integrations/claude-code/`: the server, the brief and harvest
   hooks, and a weekly review.
 
-[Unreleased]: https://github.com/kpachhai/engram/compare/v1.0.1...main <!-- pii-allow:repo-url -->
+[Unreleased]: https://github.com/kpachhai/engram/compare/v2.0.0...main <!-- pii-allow:repo-url -->
+[2.0.0]: https://github.com/kpachhai/engram/compare/v1.0.1...v2.0.0 <!-- pii-allow:repo-url -->
 [1.0.1]: https://github.com/kpachhai/engram/compare/v1.0.0...v1.0.1 <!-- pii-allow:repo-url -->
 [1.0.0]: https://github.com/kpachhai/engram/releases/tag/v1.0.0 <!-- pii-allow:repo-url -->

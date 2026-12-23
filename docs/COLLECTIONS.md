@@ -85,7 +85,8 @@ search status and `engram collections list` show when it was built.
 
 ## Searching
 
-From an MCP client, `search_collections(query, collections?, k?)`:
+From an MCP client, once `mcp.serve_search_collections: true` is set (below),
+`search_collections(query, collections?, k?)`:
 
 - `query`: the words to look for, at most 1000 characters. Keyword search (BM25, with
   stemming); a heading match counts double.
@@ -112,9 +113,16 @@ engram collections list
 `search` exits 1 when none of the selected collections could be searched; every
 subcommand exits 2 on a config error, an unknown name or a bad argument.
 
-The per-user config key `mcp.serve_search_collections` defaults to `true`; set it to
-`false` and `search_collections` is left out of the tools the client lists. A running
-daemon keeps the list it built at start; run `engram daemon stop` after changing the key.
+The `search_collections` tool is off by default (it was on before 2.0). To offer it to
+clients, add this to `~/.config/engram/config.yaml`:
+
+```yaml
+mcp:
+  serve_search_collections: true
+```
+
+A running daemon keeps the tools it registered at start; run `engram daemon stop` after
+changing the key, then restart the client. `engram collections` works either way.
 
 ## What a client sees
 

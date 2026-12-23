@@ -1,7 +1,7 @@
 """The ``mcp.serve_*`` flags decide whether ``memory_files`` and ``search_collections`` are served.
 
-Both default to on through v1.x (ADR 002), so a machine that sets neither sees all twelve
-tools; setting one to ``false`` leaves only that tool out of ``tools/list``, in both builders.
+Both default to off since 2.0 (ADR 002), so a machine that sets neither sees ten tools;
+setting one to ``true`` adds only that tool to ``tools/list``, in both builders.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from engram.mcp.server import build_multivault_server, build_server
 from engram.multivault.registry import VaultRegistry
 from engram.storage.facade import VaultStorage
 
-TWELVE = frozenset(
+DEFAULT_TOOLS = frozenset(
     {
         "capture_thought",
         "search_thoughts",
@@ -40,10 +40,9 @@ TWELVE = frozenset(
         "link_thoughts",
         "verify_thought",
         "get_context",
-        "memory_files",
-        "search_collections",
     }
 )
+OPTIONAL_TOOLS = frozenset({"memory_files", "search_collections"})
 
 _DIM = 4
 
@@ -117,12 +116,14 @@ async def names(server: FastMCP[Any]) -> set[str]:
 
 
 @pytest.mark.parametrize("build", [_single, _multi])
-async def test_the_default_config_serves_all_twelve_tools(
+async def test_the_default_config_serves_the_ten_default_tools(
     vault: VaultStorage, build: _Builder
 ) -> None:
-    assert McpConfig().serve_memory_files is True
-    assert McpConfig().serve_search_collections is True
-    assert await names(build(vault, McpConfig())) == TWELVE
+    assert McpConfig().serve_memory_files is False
+    assert McpConfig().serve_search_collections is False
+    served = await names(build(vault, McpConfig()))
+    assert served == DEFAULT_TOOLS
+    assert len(served) == 10
 
 
 @pytest.mark.parametrize("build", [_single, _multi])
@@ -130,20 +131,27 @@ async def test_the_default_config_serves_all_twelve_tools(
     ("flag", "tool"),
     [("serve_memory_files", "memory_files"), ("serve_search_collections", "search_collections")],
 )
-async def test_a_flag_set_false_leaves_only_its_tool_out(
+async def test_a_flag_set_true_adds_only_its_tool(
     vault: VaultStorage, build: _Builder, flag: str, tool: str
 ) -> None:
-    assert await names(build(vault, McpConfig.model_validate({flag: False}))) == TWELVE - {tool}
+    served = await names(build(vault, McpConfig.model_validate({flag: True})))
+    assert served == DEFAULT_TOOLS | {tool}
 
 
 @pytest.mark.parametrize("build", [_single, _multi])
-async def test_both_flags_set_false_leave_the_other_ten_tools(
+async def test_both_flags_set_true_serve_all_twelve_tools(
     vault: VaultStorage, build: _Builder
 ) -> None:
+    both_on = McpConfig(serve_memory_files=True, serve_search_collections=True)
+    served = await names(build(vault, both_on))
+    assert served == DEFAULT_TOOLS | OPTIONAL_TOOLS
+    assert len(served) == 12
+
+
+@pytest.mark.parametrize("build", [_single, _multi])
+async def test_flags_set_false_explicitly_stay_off(vault: VaultStorage, build: _Builder) -> None:
     both_off = McpConfig(serve_memory_files=False, serve_search_collections=False)
-    served = await names(build(vault, both_off))
-    assert served == TWELVE - {"memory_files", "search_collections"}
-    assert len(served) == 10
+    assert await names(build(vault, both_off)) == DEFAULT_TOOLS
 
 
 def test_a_misspelt_flag_is_refused() -> None:
@@ -163,10 +171,10 @@ def test_the_flags_load_from_the_per_user_yaml(user_config_home: Path, tmp_path:
     config_file = user_config_home / ".config" / "engram" / "config.yaml"
     config_file.parent.mkdir(parents=True, exist_ok=True)
     config_file.write_text(
-        "default_user: testuser\nmcp:\n  serve_memory_files: false\nvaults:\n  - name: personal\n"
+        "default_user: testuser\nmcp:\n  serve_memory_files: true\nvaults:\n  - name: personal\n"
         f"    path: {vault_dir}\n    role: primary\n",
         encoding="utf-8",
     )
     effective = load_config()
-    assert effective.mcp.serve_memory_files is False
-    assert effective.mcp.serve_search_collections is True
+    assert effective.mcp.serve_memory_files is True
+    assert effective.mcp.serve_search_collections is False
