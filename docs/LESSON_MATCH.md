@@ -1,6 +1,8 @@
 # Would past lessons fit new prompts?
 
-The idea: when you send a prompt, engram shows the one stored lesson that fits it, and otherwise stays silent. Nothing in engram does this today. `bench/lesson_match.py` measures whether it would be worth having, before it is built.
+The idea: when you send a prompt, engram shows the one stored lesson that fits it, and otherwise stays silent. Nothing in engram does this. `bench/lesson_match.py` measures whether it would be worth having, before it is built.
+
+**Outcome (2026-12-24): not built.** A run over a real vault and real prompts failed the bar below by a wide margin under all three rules, though the synthetic trial had looked good. The closest matches by meaning scored about as high as the good ones in the trial, so a high score showed a shared topic, not a useful lesson. Run it on your own vault before reopening the idea.
 
 [RETRIEVAL_EVAL.md](RETRIEVAL_EVAL.md) cannot answer this. It checks whether the right thought is among the top 10 of a search someone chose to run. A lesson that comes up by itself has no search behind it, most prompts have no fitting lesson, and a wrong one costs attention every time. So the question here is whether there is a score above which the top lesson usually helps.
 

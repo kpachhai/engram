@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `bench/lesson_match.py`, a measurement of whether past lessons fit new prompts well enough to
   come up by themselves. It runs over synthetic data, or read-only over your own vault and
-  Claude Code prompts. Nothing in engram raises lessons by itself; see
-  [LESSON_MATCH.md](docs/LESSON_MATCH.md).
+  Claude Code prompts. Nothing in engram raises lessons by itself, and a
+  real run argued against building it; see [LESSON_MATCH.md](docs/LESSON_MATCH.md).
 
 ## [2.0.0] - 2026-12-22
 
