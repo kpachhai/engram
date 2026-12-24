@@ -138,7 +138,8 @@ and others) - [DEPLOYMENT_MODEL](docs/DEPLOYMENT_MODEL.md) (why there is no host
 [PROVENANCE](docs/PROVENANCE.md) - [ENTITIES](docs/ENTITIES.md) - [COLLECTIONS](docs/COLLECTIONS.md) -
 [MEMORY_FILES](docs/MEMORY_FILES.md) - [INGEST](docs/INGEST.md) -
 [MEMORY_GRAPH_IMPORT](docs/MEMORY_GRAPH_IMPORT.md) - [HARVEST](docs/HARVEST.md) -
-[CLAUDE_CODE_HOOKS](docs/CLAUDE_CODE_HOOKS.md) - [RETRIEVAL_EVAL](docs/RETRIEVAL_EVAL.md)
+[CLAUDE_CODE_HOOKS](docs/CLAUDE_CODE_HOOKS.md) - [RETRIEVAL_EVAL](docs/RETRIEVAL_EVAL.md) -
+[LESSON_MATCH](docs/LESSON_MATCH.md)
 
 **Design records:** [docs/adr/](docs/adr/), one per major decision.
 

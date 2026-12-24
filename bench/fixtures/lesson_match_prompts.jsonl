@@ -1,0 +1,60 @@
+{"id": "p001", "prompt": "the import script keeps crashing with database is locked when the daemon is running, can you fix it", "fits": ["c001", "c002", "c003", "c005", "c018", "c007"]}
+{"id": "p002", "prompt": "add a cron job that vacuums the index every night at 2am", "fits": ["c019"]}
+{"id": "p003", "prompt": "I want to move the vault index onto the shared NAS so both machines can use it", "fits": ["c015", "c006"]}
+{"id": "p004", "prompt": "write a small script that copies the .db file to the backups folder every evening", "fits": ["c009", "c010"]}
+{"id": "p005", "prompt": "our uploads to the partner die halfway through about once a week, find out why", "fits": ["c024", "c025", "c026", "c027"]}
+{"id": "p006", "prompt": "wrap the partner API client in a retry loop, three attempts with a one second pause", "fits": ["c028", "c029", "c030", "c031", "c032", "c036"]}
+{"id": "p007", "prompt": "the api returns 429 sometimes, make the client handle that properly", "fits": ["c036", "c028", "c032"]}
+{"id": "p008", "prompt": "the hook is slow and annoying, just commit this with --no-verify for now", "fits": ["c045", "c046", "c053"]}
+{"id": "p009", "prompt": "I amended the last commit, push the branch again", "fits": ["c048"]}
+{"id": "p010", "prompt": "someone pasted an API key into the config file two commits ago, remove it", "fits": ["c064", "c065", "c046"]}
+{"id": "p011", "prompt": "this test passes on my laptop but fails in CI, it checks the date in the report header", "fits": ["c066", "c067"]}
+{"id": "p012", "prompt": "add a sleep(2) before the assertion so the worker has time to finish", "fits": ["c068"]}
+{"id": "p013", "prompt": "two tests only fail when I run the whole suite, alone they are fine", "fits": ["c069", "c070", "c016"]}
+{"id": "p014", "prompt": "add a required region column to the orders table with a default of eu", "fits": ["c086", "c087", "c088", "c089", "c102"]}
+{"id": "p015", "prompt": "write the backfill for the new column, there are about 60 million rows", "fits": ["c091", "c092", "c087", "c102"]}
+{"id": "p016", "prompt": "we need an index on orders.customer_id, write the migration", "fits": ["c090", "c093", "c102"]}
+{"id": "p017", "prompt": "I'll just fix the column type directly on the production database, give me the SQL", "fits": ["c096", "c097"]}
+{"id": "p018", "prompt": "there is a merge conflict in uv.lock, resolve it", "fits": ["c105", "c106"]}
+{"id": "p019", "prompt": "the service won't start, it says EADDRINUSE, change the port to 8081", "fits": ["c112"]}
+{"id": "p020", "prompt": "pods keep restarting with exit code 137 and there is nothing in the logs", "fits": ["c115", "c116"]}
+{"id": "p021", "prompt": "add a readiness probe that runs a query against postgres", "fits": ["c118", "c117"]}
+{"id": "p022", "prompt": "users get logged out straight after signing in, the token comes back 401", "fits": ["c135"]}
+{"id": "p023", "prompt": "I see a CORS error in the console, change the fetch call to get rid of it", "fits": ["c138"]}
+{"id": "p024", "prompt": "react prints a hydration warning on the invoice page since I added the timestamp", "fits": ["c139"]}
+{"id": "p025", "prompt": "engram doctor exits 0 so the install is good, right?", "fits": ["c156"]}
+{"id": "p026", "prompt": "rename the database module to storage and update the imports", "fits": []}
+{"id": "p027", "prompt": "explain what a write-ahead log is in two sentences", "fits": []}
+{"id": "p028", "prompt": "which sqlite version does our python ship with?", "fits": []}
+{"id": "p029", "prompt": "add a column to the summary table in the README that lists the default port", "fits": []}
+{"id": "p030", "prompt": "write a commit message for this change", "fits": ["c049"]}
+{"id": "p031", "prompt": "list the branches that have not been merged yet", "fits": []}
+{"id": "p032", "prompt": "what does the retry count in this log line refer to?", "fits": []}
+{"id": "p033", "prompt": "the CI badge in the README points at the old workflow file, update it", "fits": []}
+{"id": "p034", "prompt": "add type hints to the test helpers", "fits": []}
+{"id": "p035", "prompt": "sort the test files by how long each one takes and show me the top ten", "fits": []}
+{"id": "p036", "prompt": "remove the unused token parameter from the parser function", "fits": []}
+{"id": "p037", "prompt": "how many migrations do we have in total?", "fits": []}
+{"id": "p038", "prompt": "draw a diagram of how a request goes from the gateway to the database", "fits": []}
+{"id": "p039", "prompt": "change the log line for a health check from info to debug", "fits": []}
+{"id": "p040", "prompt": "which of our dependencies have a GPL license?", "fits": []}
+{"id": "p041", "prompt": "make the sidebar collapse on small screens", "fits": []}
+{"id": "p042", "prompt": "translate the onboarding page to Spanish", "fits": []}
+{"id": "p043", "prompt": "read through the design doc and tell me what is unclear", "fits": []}
+{"id": "p044", "prompt": "the button text is cut off on the settings page, can you look", "fits": []}
+{"id": "p045", "prompt": "write three options for the headline on the landing page", "fits": []}
+{"id": "p046", "prompt": "yes do that, and then show me the diff", "fits": []}
+{"id": "p047", "prompt": "what is left to do before we can show this to the client", "fits": []}
+{"id": "p048", "prompt": "refactor this function, it is too long", "fits": []}
+{"id": "p049", "prompt": "convert the csv in downloads to a markdown table", "fits": []}
+{"id": "p050", "prompt": "add dark mode to the charts", "fits": []}
+{"id": "p051", "prompt": "can you check whether this paragraph sounds too formal", "fits": []}
+{"id": "p052", "prompt": "generate a realistic sample dataset with 500 customers", "fits": []}
+{"id": "p053", "prompt": "summarise what we did today so I can paste it into the standup", "fits": []}
+{"id": "p054", "prompt": "why did you choose a dictionary here instead of a dataclass", "fits": []}
+{"id": "p055", "prompt": "go with option two but keep the old name", "fits": []}
+{"id": "p056", "prompt": "create an icon for the app, simple, one colour", "fits": []}
+{"id": "p057", "prompt": "compare these two pricing pages and list the differences", "fits": []}
+{"id": "p058", "prompt": "add keyboard shortcuts for next and previous", "fits": []}
+{"id": "p059", "prompt": "the numbers in the total row do not add up, check the formula", "fits": []}
+{"id": "p060", "prompt": "put the longer explanation in a tooltip", "fits": []}

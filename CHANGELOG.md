@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `bench/lesson_match.py`, a measurement of whether past lessons fit new prompts well enough to
+  come up by themselves. It runs over synthetic data, or read-only over your own vault and
+  Claude Code prompts. Nothing in engram raises lessons by itself; see
+  [LESSON_MATCH.md](docs/LESSON_MATCH.md).
+
 ## [2.0.0] - 2026-12-22
 
 Two optional MCP tools are now off by default. The store is unchanged: 2.0.0 reads and writes

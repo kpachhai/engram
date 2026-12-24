@@ -50,6 +50,7 @@ engram/
 │                                     #   the version; a pushed tag is what installs resolve.
 │   ├── DEPLOYMENT_MODEL.md           # local-first thesis (why not cloud-hosted)
 │   ├── RETRIEVAL_EVAL.md             # fixed search benchmark; judge retrieval changes by it
+│   ├── LESSON_MATCH.md               # would past lessons fit new prompts; measured, not built
 │   └── adr/                          # one ADR per major design choice
 ├── src/engram/
 │   ├── cli/                          # all engram CLI commands (typer-based)
