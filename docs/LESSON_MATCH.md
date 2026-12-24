@@ -38,6 +38,24 @@ It uses the 156 synthetic thoughts of the retrieval benchmark and the 60 prompts
 
 This checks the method and compares the rules with each other. Its shares say nothing about your vault: the mix of prompts is made up, and so is how many of them a lesson fits. The trial therefore prints no verdict.
 
+Measured 2026-12-24 on a Linux machine with the pinned `BAAI/bge-small-en-v1.5`. The 156 thoughts include 114 lessons. Three of the cuts it prints:
+
+| rule | shown | helped | share | lowest score shown |
+|---|---:|---:|---:|---:|
+| `meaning` | 10 | 10 | 1.00 | 0.804 |
+| `meaning` | 20 | 16 | 0.80 | 0.736 |
+| `meaning` | 30 | 21 | 0.70 | 0.708 |
+| `words` | 10 | 8 | 0.80 | 13.094 |
+| `words` | 20 | 14 | 0.70 | 10.795 |
+| `words` | 30 | 18 | 0.60 | 7.693 |
+| `both` | 10 | 10 | 1.00 | 0.804 |
+| `both` | 20 | 16 | 0.80 | 0.736 |
+| `both` | 30 | 21 | 0.70 | 0.701 |
+
+- The score does separate fitting lessons from the rest: the ten best all help, and past the 35th nothing `meaning` adds helps.
+- `meaning` beats `words`, and asking for shared words as well (`both`) gains nothing here.
+- Do not carry a gate over from this table. Here 43% of the prompts have a fitting lesson; in real use far fewer will, so the same gate would let through a larger share of wrong ones.
+
 ## Over your own memory
 
 ```bash

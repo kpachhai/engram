@@ -142,7 +142,8 @@ class Review(BaseModel):
     prompts: int = Field(ge=0)
     lessons: int = Field(ge=0)
     embedding_model: str
-    #: Milliseconds: loading the model, then the median and 95th percentile for one prompt.
+    #: Milliseconds: loading the model (left out when it was loaded already), then the median
+    #: and 95th percentile for one prompt.
     timing_ms: dict[str, float]
     #: What each rule would show, best score first, cut to the depth asked for.
     shown: dict[Rule, list[Shown]]
@@ -358,11 +359,12 @@ def score(review: Review, step: int) -> list[Cut]:
 def format_report(review: Review, cuts: Sequence[Cut]) -> str:
     """The result as text: counts, scores and times only, never a prompt or a lesson."""
     timing = review.timing_ms
+    load = f"{timing['load']:.0f} ms to load the model, then " if "load" in timing else ""
     lines = [
         f"{review.prompts} prompts, {review.lessons} lessons, {len(review.pairs)} pairs judged, "
         f"embedding model {review.embedding_model}",
-        f"time: {timing['load']:.0f} ms to load the model, then {timing['median']:.0f} ms per "
-        f"prompt (95th percentile {timing['p95']:.0f} ms)",
+        f"time: {load}{timing['median']:.0f} ms per prompt "
+        f"(95th percentile {timing['p95']:.0f} ms)",
         "",
         "| rule | shown | helped | share | different lessons | helped per 100 prompts "
         "| lowest score shown |",
@@ -476,6 +478,7 @@ def run_trial(embedder: EmbeddingProvider) -> Review:
             )
         finally:
             storage.close()
+    del review.timing_ms["load"]  # capturing the corpus had loaded the model
     fits = {row.id: set(row.fits) for row in rows}
     for pair_id, pair in review.pairs.items():
         pair.fits = key_by_id[pair.lesson_id] in fits[pair_id.split(":", 1)[0]]
