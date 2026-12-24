@@ -97,6 +97,7 @@ _INJECTED_OPENINGS = (
     "This session is being continued",
     "Base directory for this skill:",
     "Caveat:",
+    "Another Claude session sent a message:",
 )
 _SYSTEM_REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.DOTALL)
 _ENTRYPOINT_PEEK_LINES = 50

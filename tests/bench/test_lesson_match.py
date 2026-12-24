@@ -188,6 +188,12 @@ def test_typed_prompt_drops_reminders_and_redacts_secrets() -> None:
     assert "brief" not in cleaned
 
 
+def test_typed_prompt_drops_messages_from_other_sessions() -> None:
+    text = "Another Claude session sent a message:\n<agent-message>all done</agent-message>"
+    assert typed_prompt(text) is None
+    assert typed_prompt("Another Claude session is open, close it") is not None
+
+
 def test_a_lesson_counts_once_per_session_at_its_best_score() -> None:
     def candidate(prompt_id: str, session: str, lesson: str, value: float) -> _Candidate:
         return _Candidate(Prompt(prompt_id, session, NOW, "text"), lesson, "body", value)
