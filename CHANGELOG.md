@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Claude Code prompts. Nothing in engram raises lessons by itself; see
   [LESSON_MATCH.md](docs/LESSON_MATCH.md).
 
+### Fixed
+
+- `search_thoughts` with `filter.vault` set to one other mounted vault now searches that vault.
+  It used to search the primary and find nothing. The result follows
+  the cross-vault rules: `portable` thoughts only.
+- Required parameters of `delete_thought`, `supersede_thought`, `link_thoughts` and
+  `verify_thought` now reach the client with their descriptions.
+
 ## [2.0.0] - 2026-12-22
 
 Two optional MCP tools are now off by default. The store is unchanged: 2.0.0 reads and writes

@@ -205,4 +205,4 @@ Shipping with stale hashes either fails on legitimate upgrades or (worse) silent
 - `CHANGELOG.md` - release-note source of truth.
 - `pyproject.toml` - version + entry-points + dependencies.
 - `scripts/release-check.sh` - the release gate, run locally.
-- `.github/workflows/ci.yml` - the same checks as a CI matrix, where Actions runs.
+- `.github/workflows/ci.yml` - the same checks as a CI matrix, run on every push to `main`.

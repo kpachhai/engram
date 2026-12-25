@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The release gate, run on the machine that publishes.
 #
-# This repository's GitHub Actions jobs do not run, so nothing else runs
-# .github/workflows/ci.yml for us. This script runs the same checks locally,
-# in the same order, and exits non-zero on the first one that fails.
+# GitHub Actions runs .github/workflows/ci.yml after a push, which is too late
+# for a release. This script runs the same checks locally, in the same order,
+# and exits non-zero on the first one that fails.
 #
 #   scripts/release-check.sh                  # every check, then build + smoke
 #   scripts/release-check.sh --smoke DIST...  # only the installed-artifact smoke

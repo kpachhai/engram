@@ -20,8 +20,8 @@ engram/
 ├── CONTRIBUTING.md                   # contributor rules; defers to this file
 ├── pyproject.toml                    # PEP 621 + ruff + mypy + pytest config
 ├── uv.lock                           # locked dependencies
-├── .pre-commit-config.yaml           # ruff + mypy + pii-scan on changed files
-├── .github/workflows/ci.yml          # workflow file; hosted Actions jobs do not run (gate: release-check.sh)
+├── .pre-commit-config.yaml           # ruff + pii-scan on staged files, mypy on the full repo
+├── .github/workflows/ci.yml          # CI on each push and PR; the release gate is release-check.sh
 ├── .github/dependabot.yml            # weekly uv + GitHub Actions update PRs
 ├── .githooks/                        # vendored PII + vocabulary gates, verify-gates.sh
 ├── scripts/release-check.sh          # local release gate (every CI check, plus wheel smoke)
@@ -45,9 +45,7 @@ engram/
 │   ├── DAEMON_MODE.md                # daemon operator guide
 │   ├── HARVEST.md                    # review-gated capture from session transcripts
 │   ├── CLAUDE_CODE_HOOKS.md          # Claude Code hooks: SessionStart brief + harvest
-│   ├── RELEASING.md                  # release procedure: users install from a git tag. Never
-│                                     #   create or push a tag without an instruction naming
-│                                     #   the version; a pushed tag is what installs resolve.
+│   ├── RELEASING.md                  # release procedure: users install from a git tag
 │   ├── DEPLOYMENT_MODEL.md           # local-first thesis (why not cloud-hosted)
 │   ├── RETRIEVAL_EVAL.md             # fixed search benchmark; judge retrieval changes by it
 │   ├── LESSON_MATCH.md               # would past lessons fit new prompts; measured, not built
@@ -104,7 +102,7 @@ This repo is publicly forkable, so nothing committed may identify a person, an e
 - **No companion-repo paths bearing the maintainer's GitHub username.** Cross-references to other repos use generic terms (`your dotfiles`, `your meta-stack repo`, `your persistent-memory MCP`). Do not cite a path in an unpublished repo at all: a reader cannot open it, so it is a dead pointer whether or not it carries a username.
 - **No GPG fingerprints, API keys, MCP URLs with secrets, or test fixtures derived from real keys** in committed content. Test GPG keys are generated in `tmp_path` per-test.
 
-Run the Pre-Write Checklist before writing or editing any file in this repo. If candidate PII slips in, flag it before staging - active guidance over silent rewrites.
+If candidate PII slips in, flag it before staging - active guidance over silent rewrites.
 
 ## Coding conventions
 
@@ -112,9 +110,8 @@ Use hyphens or semicolons instead of em dashes; no emojis unless asked; fail fas
 
 - **Pydantic at every boundary.** All MCP I/O, all config files, all bundle manifests use Pydantic models with `model_config = ConfigDict(extra="forbid")` for inputs and `extra="ignore"` for outputs. New fields are additive only.
 - **Atomic writes.** All file mutations go through `engram.utils.atomic_write.atomic_write_text` or `atomic_write_bytes` (tempfile + fsync + rename). Never write to the destination path directly. Enforced by `test_file_mutations_go_through_atomic_write`, which holds a reasoned allowlist of the remaining direct-write sites; a new one fails there.
-- **Parameterized SQL.** All queries in `engram.storage.sqlite_queries` use `?`-placeholders. Never f-string user input into SQL. ruff S enforces this.
-- **No shell=True.** Subprocess calls in `engram.utils.run_command` and `engram.sync.gitops` use list-form `subprocess.run(["cmd", "arg"], shell=False)`. ruff S enforces this.
-- **Type-strict mypy.** `pyproject.toml` has `[tool.mypy] strict = true`. Every new function has type hints; `Any` is a code smell.
+- **Parameterized SQL.** Bind values with `?` in `engram.storage.sqlite_queries`; never f-string user input into SQL.
+- **Checked for you.** ruff S refuses `shell=True` and most built SQL, and mypy runs strict; `Any` is a code smell.
 - **Per-vault locking.** Long-running serve processes acquire a `VaultLock` (advisory file lock via `fcntl.flock`) per vault. Never modify a vault from multiple processes without flock.
 - **Failure-tolerant embedding.** If the embedder raises during capture, the thought is captured with `embedding_status='pending'` and `engram doctor --repair` regenerates later. Capture itself never fails because of embedding issues.
 
@@ -132,8 +129,8 @@ uv run pytest --cov=src            # coverage gate (floor: pyproject.toml)
 
 Test taxonomy:
 
-- `tests/<module>/test_*.py` - unit tests; one file per source module.
-- `tests/integration/` - cross-subsystem flows (multi-vault, sync convergence).
+- `tests/<module>/test_*.py` - unit tests, grouped by subsystem; a large module has several files, named by behavior.
+- `tests/integration/` - cross-subsystem flows (consolidation, daemon lifecycle and multi-proxy, delete).
 - `tests/properties/` - Hypothesis property tests for invariants.
 - `tests/test_*_cli_smoke.py` - **hermetic CLI smoke against the installed binary**, one file per command group. This catches wiring bugs the handler-level tests miss (Typer registration, argument plumbing, exit codes, --help output). Add a smoke test for every new CLI subcommand.
 - `tests/team/` also holds an end-to-end scenario suite covering the team-vault pinned invariants through in-process composition.
@@ -152,24 +149,24 @@ The CLI is self-documenting (`engram --help`, `engram <cmd> --help`); recipes fo
 **Discipline that's been load-bearing on this project:**
 
 1. **Wire new components into the user-facing path (CLI / `build_multivault_server` / `engram doctor`) in the same change that adds them.** Deferred wiring is a repeat failure mode here.
-2. **At exit:** hermetic CLI smoke per the Testing section above (smoke catches wiring bugs the handler tests miss); defense-in-depth per pinned invariant 4 (client-side AND server-side, where applicable); `verify-before-done` for any shipped claim.
+2. **At exit:** hermetic CLI smoke per the Testing section above (smoke catches wiring bugs the handler tests miss); defense-in-depth per pinned invariant 4 (client-side AND server-side, where applicable); `scripts/release-check.sh` passing for any shipped claim.
 3. **Docs-vs-implementation audit before claiming "done".** Cross-check the relevant ADR and guide against `src/engram/`; a claim the code does not back is a bug in one of them.
 
 ## Operational reality
 
 - **Embedding model:** `BAAI/bge-small-en-v1.5` is pinned. The hash manifest in `src/engram/embedding/model_hashes.py` is populated; mismatched files raise `EmbeddingError`. Recompute via `engram doctor --download-model --print-hashes` after any model upgrade.
-- **Index location:** `<vault>/.indexes/engram.db` (gitignored).
-- **Locks + state:** `<vault>/.engram/` holds per-machine state (identity, push queue, orphan tarballs); always gitignored.
-- **Harvest state:** `<vault>/.indexes/harvest/` holds per-machine harvest state (review reports, scan state, locks); gitignored with the rest of `.indexes/`.
-- **MCP server:** stdio at the client boundary. No HTTP. No network listener. No telemetry. A per-vault Unix Domain Socket sits between the ``engram serve`` proxy and the daemon process that owns the vault - UDS is local IPC, not a network listener. Filesystem perms (0o600) plus ``SO_PEERCRED``/``getpeereid`` enforce same-UID access. The daemon calls ``os.setsid()`` after fork so it survives proxy exit (e.g. Claude Code session close) and does not die with the proxy's process group.
-- **`delete_thought` confirmation contract:** the MCP `delete_thought(id, confirm)` tool requires `confirm` to be passed explicitly (no default). Always call once with `confirm=False` first - the response carries metadata + the first ~200 chars of the body - show that preview to the user, then call again with `confirm=True` only after explicit user approval. Each call deletes at most one thought; bulk delete-by-search is intentionally not supported via MCP. The `engram delete <id>` CLI parallels this with a typed-string (`delete`) confirmation gate and a `--dry-run` flag.
-- **Gate:** GitHub Actions jobs do not run for this repository. `scripts/release-check.sh` runs ruff, ruff-format, mypy, the repo gates and pytest across Python 3.11, 3.12 and 3.13 locally (coverage on the first), then builds and smoke-tests the wheel.
-
-## See also
-
-- `docs/adr/` - the ADRs (storage, MCP, sync, embedding, sync coordinator, multi-vault, team brain, daemon mode, consolidation, hybrid retrieval, review-gated capture, no model calls, provenance, external collections, ingest).
-- `docs/DAEMON_MODE.md` - operator guide for daemon mode.
-- `docs/CONSOLIDATION.md` - report-then-action vault curation.
-- `docs/RETRIEVAL_EVAL.md` - the fixed retrieval benchmark; judge any change to search by its scores before and after (`uv run python -m bench.retrieval_eval`).
+- **State folders and the daemon:** `docs/ARCHITECTURE.md`, "On-disk layout" and "Process model". `<vault>/.indexes/` and `<vault>/.engram/` hold per-machine state and are gitignored, except the policy and member files a team vault commits in `.engram/`.
+- **MCP server:** stdio at the client boundary. No HTTP, no network listener, no telemetry; the Unix socket between `engram serve` and the daemon is local IPC, same user only.
+- **Deleting:** `delete_thought` takes `confirm` with no default: preview with `confirm=False`, show it to the user, and pass `confirm=True` only after they approve. One thought per call; there is no bulk delete over MCP, on purpose.
+- **Releases:** never create or push a tag without an instruction naming the version; installs resolve to pushed tags (`docs/RELEASING.md`). CI runs after the push, so it does not replace `scripts/release-check.sh`.
 
 @.claudecode.md
+
+<!-- repo-rules:start - written by repo-rules.sh; run it again instead of editing here -->
+## Standing rules
+
+- Commit and push only when the owner asks for it in this conversation. Never force-push or rewrite pushed history.
+- Commit with `git commit -S -s` and a short message, with no AI attribution: no co-author, "Generated with" or session line. If signing does not work here, stop and say so; do not commit unsigned.
+- Never read, print or commit secrets: keys, tokens, `.env` files, credentials.
+- Before a commit or push, run `scripts/release-check.sh` and read its own exit code. If it fails or cannot run here, say so.
+<!-- repo-rules:end -->

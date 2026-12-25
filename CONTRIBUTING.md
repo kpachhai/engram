@@ -44,8 +44,10 @@ like a full pass otherwise. `.githooks/README.md` is the reference for that dire
 which files are vendored and must not be edited in place, how to take an upstream change,
 what `verify-gates.sh` proves, and the gaps the current vendored copies still have.
 
-GitHub Actions jobs do not run for this repository, so `.github/workflows/ci.yml` gates
-nothing on its own. `scripts/release-check.sh` is the gate: it runs ruff, mypy, the repo
+GitHub Actions runs `.github/workflows/ci.yml` on every push and pull request to `main`.
+A macOS job shown as cancelled after about 15 minutes with no steps never got a runner from
+GitHub; `gh run rerun <run id> --failed` tries it again. CI reports after the push, so
+`scripts/release-check.sh` is the gate: it runs ruff, mypy, the repo
 gates and pytest (property tests included) across Python 3.11, 3.12 and 3.13 on the
 machine that runs it, then builds the wheel and sdist and smoke-tests a fresh install of
 each. Its full run needs network: it syncs from `uv.lock`, installs each built artifact
