@@ -134,7 +134,19 @@ _LinkTypeParam = Annotated[
     LinkType, Field(description=LinkInput.model_fields["link_type"].description)
 ]
 _RemoveLinkParam = Annotated[bool, Field(description=LinkInput.model_fields["remove"].description)]
+_LinkFromParam = Annotated[str, Field(description=LinkInput.model_fields["from_id"].description)]
+_LinkToParam = Annotated[str, Field(description=LinkInput.model_fields["to_id"].description)]
+#: ``delete_thought`` and ``supersede_thought`` parameters, described by their input models.
+_DeleteIdParam = Annotated[str, Field(description=DeleteInput.model_fields["id"].description)]
+_DeleteConfirmParam = Annotated[
+    bool, Field(description=DeleteInput.model_fields["confirm"].description)
+]
+_SupersedeIdParam = Annotated[str, Field(description=SupersedeInput.model_fields["id"].description)]
+_SupersedeContentParam = Annotated[
+    str, Field(description=SupersedeInput.model_fields["content"].description)
+]
 #: ``verify_thought`` parameters advertised with the descriptions of the ``VerifyInput`` fields.
+_VerifyIdParam = Annotated[str, Field(description=VerifyInput.model_fields["id"].description)]
 _VerifyRefsParam = Annotated[
     list[str] | None, Field(description=VerifyInput.model_fields["refs"].description)
 ]
@@ -408,7 +420,7 @@ def build_server(
         return result.model_dump(mode="json")
 
     @mcp.tool(description=DELETE_DOC)
-    async def delete_thought(id: str, confirm: bool) -> dict[str, Any]:
+    async def delete_thought(id: _DeleteIdParam, confirm: _DeleteConfirmParam) -> dict[str, Any]:
         payload = DeleteInput(id=UUID(id), confirm=confirm)
         result: DeleteOutput = await delete_thought_handler(
             storage, payload=payload, withhold_bodies_for=withheld
@@ -417,8 +429,8 @@ def build_server(
 
     @mcp.tool(description=SUPERSEDE_DOC)
     async def supersede_thought(
-        id: str,
-        content: str,
+        id: _SupersedeIdParam,
+        content: _SupersedeContentParam,
         metadata: CaptureInputMetadata | None = None,
     ) -> dict[str, Any]:
         payload = SupersedeInput(id=UUID(id), content=content, metadata=metadata)
@@ -433,8 +445,8 @@ def build_server(
 
     @mcp.tool(description=LINK_DOC)
     async def link_thoughts(
-        from_id: str,
-        to_id: str,
+        from_id: _LinkFromParam,
+        to_id: _LinkToParam,
         link_type: _LinkTypeParam = "relates_to",
         remove: _RemoveLinkParam = False,
     ) -> dict[str, Any]:
@@ -448,7 +460,7 @@ def build_server(
 
     @mcp.tool(description=VERIFY_DOC)
     async def verify_thought(
-        id: str,
+        id: _VerifyIdParam,
         refs: _VerifyRefsParam = None,
         sources: _VerifySourcesParam = None,
         recheck_after: _RecheckAfterParam = None,
@@ -538,6 +550,22 @@ def _other_vaults_holding(registry: VaultRegistry, thought_id: UUID) -> list[str
         for name, mounted, _role in registry.iter_storages()
         if name != primary_name and mounted.get_by_id(thought_id) is not None
     ]
+
+
+def _reaches_another_vault(filter_: Filter | None, registry: VaultRegistry) -> bool:
+    """Whether a search leaves the primary: ``"*"``, several names, or one other mounted vault.
+
+    A single name no vault is mounted under stays with the primary, where it filters on the
+    vault name each thought was stored with.
+    """
+    if filter_ is None or filter_.vault is None:
+        return False
+    if filter_.vault == "*":
+        return True
+    names = [filter_.vault] if isinstance(filter_.vault, str) else filter_.vault
+    if len(names) > 1:
+        return True
+    return any(registry.get(n) is not None and n != registry.primary_name() for n in names)
 
 
 def build_multivault_server(
@@ -670,10 +698,7 @@ def build_multivault_server(
         expand_links: _ExpandLinksParam = False,
     ) -> dict[str, Any]:
         f = filter
-        wants_multivault = (f is not None and f.vault == "*") or (
-            f is not None and isinstance(f.vault, list) and len(f.vault) > 1
-        )
-        if not wants_multivault:
+        if not _reaches_another_vault(f, registry):
             payload = SearchInput(
                 query=query,
                 k=k,
@@ -693,10 +718,16 @@ def build_multivault_server(
         from engram.multivault.aggregator import aggregate_search
 
         # The same model validates the query and the search options here, before any
-        # vault is touched. ``k`` keeps its existing cross-vault handling (no 1-100
-        # range check), so a cross-vault call that worked before is not refused now.
+        # vault is touched. ``k`` is range-checked for one named vault only: ``"*"`` and
+        # several names never were, so a call that worked before is not refused now.
+        one_vault = (
+            f is not None
+            and f.vault != "*"
+            and (isinstance(f.vault, str) or len(f.vault or []) == 1)
+        )
         checked = SearchInput(
             query=query,
+            k=k if one_vault else 10,
             filter=f,
             mode=mode,
             recency_half_life_days=recency_half_life_days,
@@ -785,7 +816,7 @@ def build_multivault_server(
         return result.model_dump(mode="json")
 
     @mcp.tool(description=multi_vault(DELETE_DOC, DELETE_MULTI_NOTE))
-    async def delete_thought(id: str, confirm: bool) -> dict[str, Any]:
+    async def delete_thought(id: _DeleteIdParam, confirm: _DeleteConfirmParam) -> dict[str, Any]:
         payload = DeleteInput(id=UUID(id), confirm=confirm)
         result: DeleteOutput = await delete_thought_handler(
             registry.primary(), payload=payload, withhold_bodies_for=withheld
@@ -794,8 +825,8 @@ def build_multivault_server(
 
     @mcp.tool(description=multi_vault(SUPERSEDE_DOC, SUPERSEDE_MULTI_NOTE))
     async def supersede_thought(
-        id: str,
-        content: str,
+        id: _SupersedeIdParam,
+        content: _SupersedeContentParam,
         metadata: CaptureInputMetadata | None = None,
     ) -> dict[str, Any]:
         primary = registry.primary()
@@ -824,8 +855,8 @@ def build_multivault_server(
 
     @mcp.tool(description=multi_vault(LINK_DOC, LINK_MULTI_NOTE))
     async def link_thoughts(
-        from_id: str,
-        to_id: str,
+        from_id: _LinkFromParam,
+        to_id: _LinkToParam,
         link_type: _LinkTypeParam = "relates_to",
         remove: _RemoveLinkParam = False,
     ) -> dict[str, Any]:
@@ -859,7 +890,7 @@ def build_multivault_server(
 
     @mcp.tool(description=VERIFY_DOC)
     async def verify_thought(
-        id: str,
+        id: _VerifyIdParam,
         refs: _VerifyRefsParam = None,
         sources: _VerifySourcesParam = None,
         recheck_after: _RecheckAfterParam = None,

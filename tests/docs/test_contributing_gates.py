@@ -1,8 +1,9 @@
 """CONTRIBUTING names the gate that actually runs, and no gate that does not.
 
-GitHub Actions jobs do not run for this repository, so a CONTRIBUTING that says
-"CI runs" the checks points a contributor at nothing. `scripts/release-check.sh`
-is the gate; the Python range it names is read from that script's default.
+GitHub Actions runs the workflow only after a push, so a CONTRIBUTING that says
+"CI runs" the checks sends a contributor to a result that comes too late.
+`scripts/release-check.sh` is the gate; the Python range it names is read from
+that script's default.
 """
 
 from __future__ import annotations
@@ -35,7 +36,8 @@ def test_contributing_names_the_release_gate_and_it_is_runnable() -> None:
 
 def test_contributing_does_not_claim_ci_runs_the_gates() -> None:
     text = _text()
-    assert "GitHub Actions jobs do not run" in text
+    assert "CI reports after the push" in text
+    assert "jobs do not run" not in text
     for claim in ("CI runs", "CI included", "and in CI"):
         assert claim not in text, claim
 

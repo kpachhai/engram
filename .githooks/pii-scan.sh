@@ -49,6 +49,15 @@ die() { echo "pii-scan: $*" >&2; exit 2; }
 
 [[ -f "$PATTERNS_FILE" ]] || die "patterns file not found: $PATTERNS_FILE (run chezmoi apply to materialize)"
 
+# A sandbox can close the identity file. To -f that looks like a file that is absent, so ask ls, which names the
+# reason. The scan goes on, since the structural patterns still count, and says what it does not cover.
+if [[ ! -r "$IDENTITY_FILE" ]]; then
+  why="$(LC_ALL=C ls -d "$IDENTITY_FILE" 2>&1 || true)"
+  if [[ -e "$IDENTITY_FILE" || "$why" == *"ermission denied"* || "$why" == *"not permitted"* ]]; then
+    echo "pii-scan: $IDENTITY_FILE cannot be read - identity patterns (name, emails, username, employer) are NOT loaded; structural patterns only." >&2
+  fi
+fi
+
 # --- Build patterns array ---
 
 patterns=()
@@ -209,7 +218,14 @@ fi
 
 # --- Scan ---
 
-combined_pattern="$(IFS='|'; echo "${patterns[*]}")"
+listed_pattern="$(IFS='|'; echo "${patterns[*]}")"
+# Any email address counts, not only the ones identity.json lists: a client's or a colleague's
+# address is in no list. Placeholders, no-reply senders, `git@` remotes, local hosts, key types, versions and
+# file names with an @ in them (`icon@2x.png`) are not addresses of anyone. This is not a conf pattern, because the
+# conf patterns also apply to a manifest's author line, where the maintainer's address may stand.
+# It is passed to grep on its own (-e), so its brackets cannot close one left open in the conf.
+EMAIL='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
+NOT_AN_ADDRESS='(@|\.)(example\.(com|org|net)|example|invalid|test|localhost|local|internal)$|^(git|oauth2|no-?reply)@|@users\.noreply\.|@openssh\.com$|@v?[0-9]+(\.[0-9]+)*[.-]?(rc|alpha|beta|dev)[a-z0-9.-]*$|@[0-9.]+x\.[a-z]+$|\.(png|jpe?g|gif|svg|webp|json|ya?ml|toml|tsx?|jsx?|mjs|css|html|txt|service|timer)$'
 
 # In --staged mode the thing being published is the INDEX blob, not the file on
 # disk. Reading the worktree let `git add <file-with-pii>` followed by cleaning
@@ -267,7 +283,7 @@ for f in "${files[@]}"; do
   # grep exits 0=match, 1=no match, >=2=error. The old `|| true` collapsed all
   # three, so one malformed pattern in pii-patterns.conf turned the entire scan
   # into a silent pass. A scanner that cannot run must fail closed.
-  matches="$(content_of "$f" | grep -niE "$combined_pattern")" || {
+  matches="$(content_of "$f" | grep -niE -e "$listed_pattern" -e "$EMAIL")" || {
     rc=$?
     if [[ $rc -ge 2 ]]; then
       die "grep failed on ${f} (exit ${rc}) - check ${PATTERNS_FILE} for a malformed pattern. Refusing to report a clean scan."
@@ -279,6 +295,13 @@ for f in "${files[@]}"; do
   # an unrelated word that merely contains "pii-allow" from disabling a line.
   while IFS= read -r m; do
     if printf '%s' "$m" | grep -q 'pii-allow:'; then
+      continue
+    fi
+    # A line here only for its email addresses is reported when one of them is somebody's.
+    # No grep -q behind a pipe: leaving at the first match breaks the pipe, and pipefail turns
+    # that into "no match" on a long line.
+    addresses="$(grep -oE "$EMAIL" <<<"$m" || true)"
+    if ! grep -qiE "$listed_pattern" <<<"$m" && ! grep -qviE "$NOT_AN_ADDRESS" <<<"$addresses"; then
       continue
     fi
     # Filter out documentation-placeholder paths. Real usernames don't use

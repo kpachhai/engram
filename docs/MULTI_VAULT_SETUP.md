@@ -119,6 +119,10 @@ search across all mounted vaults, pass `filter.vault = "*"`:
 }
 ```
 
+To search one other vault, pass its name (`"vault": "alice-shared"`); to search several, pass a list of
+names. A list that names the primary and another vault searches the primary by the cross-vault
+rules below.
+
 The result set carries `vault` attribution per row. The aggregator
 applies the portability invariant
 (`block` NEVER appears regardless of any flag; `sensitive` only when

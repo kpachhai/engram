@@ -120,9 +120,10 @@ class Filter(BaseModel):
     vault: str | list[str] | None = Field(
         default=None,
         description=(
-            "Vault name(s) to target. Under multi-vault serving, '*' opts "
-            "search_thoughts into cross-vault search; a single name routes "
-            "to that vault; absence means the primary vault."
+            "Vault name(s) to target; absence means the primary vault. Under "
+            "multi-vault serving, a single name routes search_thoughts and "
+            "list_thoughts to that vault; search_thoughts also takes a list of "
+            "names, or '*' for every mounted vault."
         ),
     )
     created_after: datetime | None = Field(

@@ -176,6 +176,16 @@ async def test_link_thoughts_is_listed_with_its_typed_inputs(vault, build) -> No
 
 
 @pytest.mark.parametrize("build", _BUILDERS)
+async def test_every_required_write_parameter_is_described(vault, build) -> None:
+    """A required parameter without a description leaves the client guessing, on ``confirm`` too."""
+    async with Client(build(vault)) as client:
+        tools = {t.name: t.inputSchema for t in await client.list_tools()}
+    for name in ("delete_thought", "supersede_thought", "link_thoughts", "verify_thought"):
+        for parameter in tools[name]["required"]:
+            assert tools[name]["properties"][parameter].get("description"), f"{name}.{parameter}"
+
+
+@pytest.mark.parametrize("build", _BUILDERS)
 async def test_search_lists_expand_links_and_the_filter_lists_unresolved(vault, build) -> None:
     async with Client(build(vault)) as client:
         tools = {tool.name: tool for tool in await client.list_tools()}

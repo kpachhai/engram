@@ -88,6 +88,10 @@ reads ``[withheld: portability=<tier>]`` and its id is listed in ``withheld_ids`
 #: What both builders advertise for ``list_thoughts``.
 LIST_DOC = """Filtered + sorted + paginated list of thoughts.
 
+Use it to browse by filter or date; use ``search_thoughts`` to find thoughts by what
+they say. ``sort`` is ``created_at_desc`` (default), ``created_at_asc`` or
+``updated_at_desc``. ``limit`` is 0 to 500, default 50.
+
 ``max_chars`` caps the total characters of the result bodies and
 ``max_chars_per_result`` caps any one body, so a large page does not flood your
 context. A shortened body ends with ``" [...]"``; ``truncated_ids`` lists the
@@ -100,7 +104,12 @@ A result of a tier this server withholds keeps its id and metadata; its ``conten
 reads ``[withheld: portability=<tier>]`` and its id is listed in ``withheld_ids``."""
 
 #: What both builders advertise for ``thought_stats``.
-STATS_DOC = """Aggregate counts and timestamps for the entire vault."""
+STATS_DOC = """Aggregate counts and timestamps for the entire vault.
+
+Use it to see what the vault holds before filtering a search or a list. Returns
+``total_count``; counts ``by_prefix``, ``by_portability``, ``by_source``, ``by_vault``
+and ``by_entity`` (the 100 most named entities at most); the ``oldest`` and ``newest``
+timestamps; ``index_size_bytes``; and ``vault_paths``."""
 
 #: What both builders advertise for ``fetch``.
 FETCH_DOC = """Lookup a single thought by id. Returns ``thought: null`` if absent.
@@ -113,7 +122,7 @@ and ``type``) and ``backlinks`` (the links other thoughts record to it: source
 #: What both builders advertise for ``delete_thought``.
 DELETE_DOC = """Delete a thought permanently from the vault.
 
-ALWAYS call with ``confirm=False`` first to preview the thought
+Call with ``confirm=False`` first to preview the thought
 (returns prefix, portability, created_at, and the first ~200 chars
 of the body). Show the preview to the user. Only call again with
 ``confirm=True`` after the user has explicitly approved the
@@ -236,7 +245,7 @@ hit's path and lines, but its text and heading are withheld. Nothing here reache
 thought, a vault or a bundle."""
 
 #: What the multi-vault builder adds to ``CAPTURE_DOC`` for ``capture_thought``.
-CAPTURE_MULTI_NOTE = """Routing precedence (see :func:`engram.team.routing.resolve_target_vault`):
+CAPTURE_MULTI_NOTE = """Routing precedence:
 
 1. ``portability=block`` always lands in primary.
 2. Explicit ``metadata.vault`` arg wins.
@@ -251,17 +260,21 @@ before the write."""
 #: What the multi-vault builder adds to ``SEARCH_DOC`` for ``search_thoughts``.
 SEARCH_MULTI_NOTE = """Each vault expands through its own links only.
 
-``filter.vault == "*"`` opts into multi-vault search; any other
-value (or absence) routes to the primary only, matching
-single-vault client semantics. A multi-vault response merges the
+Without a vault filter the primary is searched. ``filter.vault`` set to
+another vault's name searches that vault, a list of several names searches
+those, and ``filter.vault == "*"`` searches every mounted vault. Those
+searches return ``portable`` thoughts only, whatever
+``filter.portability`` says. Naming only the primary is an ordinary
+primary search. A cross-vault response merges the
 vaults in the mode's own order (cosine for ``semantic``, fused score
 for ``hybrid``, rank within each vault for ``keyword``), and its
 ``mode_used`` is the aggregator's execution mode (``ATTACH`` or
 ``SEQUENTIAL``), not the search mode."""
 
 #: What the multi-vault builder adds to ``LIST_DOC`` for ``list_thoughts``.
-LIST_MULTI_NOTE = """Defaults to the primary vault; an explicit vault filter routes to the
-named vault."""
+LIST_MULTI_NOTE = """Defaults to the primary vault; a single name in ``filter.vault`` routes to
+that vault, and lists the thoughts stored under that vault name. A list of
+names does not: it still reads the primary only."""
 
 #: What the multi-vault builder adds to ``STATS_DOC`` for ``thought_stats``.
 STATS_MULTI_NOTE = """Under multi-vault serving it counts the primary vault only."""

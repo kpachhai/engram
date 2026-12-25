@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 import pytest
+from fastmcp import Client
+from fastmcp.exceptions import ToolError
 
 from engram.config.models import (
     AggregatorConfig,
@@ -170,3 +173,80 @@ def test_capture_routes_to_primary(tmp_path: Path) -> None:
     _, alice_total = alice.list_thoughts(limit=1)
     assert primary_total == 1
     assert alice_total == 0
+
+
+async def _search_over_mcp(tmp_path: Path, vault: str | list[str], k: int = 10) -> dict[str, Any]:
+    """Search a primary and one read-only vault through the served tool, as a client does."""
+    primary = _vault_storage(tmp_path, "primary")
+    alice = _vault_storage(tmp_path, "alice")
+    _capture(primary, "[Pattern] from-primary")
+    _capture(primary, "[Pattern] primary-sensitive", "sensitive")
+    for portability in ("portable", "sensitive", "block"):
+        _capture(alice, f"[Pattern] alice-{portability}", portability)
+    registry = VaultRegistry()
+    registry.mount(name="primary", storage=primary, role="primary")
+    registry.mount(name="alice", storage=alice, role="read-only")
+    server = build_multivault_server(
+        registry, _FakeEmbedder(), _deps(registry=registry, config=_config(tmp_path))
+    )
+    async with Client(server) as client:
+        result = await client.call_tool(
+            "search_thoughts", {"query": "anything", "k": k, "filter": {"vault": vault}}
+        )
+    return result.structured_content or {}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("vault", ["alice", ["alice"]])
+async def test_search_routes_one_vault_name_to_that_vault(
+    tmp_path: Path, vault: str | list[str]
+) -> None:
+    """Another vault gives up its portable thoughts only, as in any cross-vault search."""
+    found = await _search_over_mcp(tmp_path, vault)
+    assert [row["content"].strip() for row in found["results"]] == ["[Pattern] alice-portable"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("vault", ["primary", ["primary"]])
+async def test_search_naming_the_primary_keeps_its_sensitive_thoughts(
+    tmp_path: Path, vault: str | list[str]
+) -> None:
+    found = await _search_over_mcp(tmp_path, vault)
+    assert {row["content"].strip() for row in found["results"]} == {
+        "[Pattern] from-primary",
+        "[Pattern] primary-sensitive",
+    }
+
+
+@pytest.mark.asyncio
+async def test_search_naming_no_mounted_vault_finds_nothing(tmp_path: Path) -> None:
+    assert (await _search_over_mcp(tmp_path, "bogus"))["results"] == []
+
+
+@pytest.mark.asyncio
+async def test_search_still_finds_primary_thoughts_under_an_older_vault_name(
+    tmp_path: Path,
+) -> None:
+    """A name no vault is mounted under still filters the primary, as it always has."""
+    primary = _vault_storage(tmp_path, "older-name")
+    _capture(primary, "[Pattern] captured before the rename")
+    registry = VaultRegistry()
+    registry.mount(name="primary", storage=primary, role="primary")
+    server = build_multivault_server(
+        registry, _FakeEmbedder(), _deps(registry=registry, config=_config(tmp_path))
+    )
+    async with Client(server) as client:
+        result = await client.call_tool(
+            "search_thoughts", {"query": "anything", "filter": {"vault": "older-name"}}
+        )
+    assert len((result.structured_content or {})["results"]) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("vault", ["alice", ["alice"]])
+@pytest.mark.parametrize("k", [0, 101])
+async def test_search_of_one_other_vault_still_refuses_k_out_of_range(
+    tmp_path: Path, vault: str | list[str], k: int
+) -> None:
+    with pytest.raises(ToolError, match="k"):
+        await _search_over_mcp(tmp_path, vault, k=k)

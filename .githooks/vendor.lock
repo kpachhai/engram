@@ -1,7 +1,7 @@
 # sha256  path  (hash is the identity; path is metadata)
 # Each line carries pii-allow: the 40-hex GPG-fingerprint pattern also
 # matches the first 40 chars of any sha256.
-9475b05f16b3abbbf706ecf366413befb2c0563079f1da4b4483f654b2877633  .githooks/pii-scan.sh  # pii-allow: sha256
+7dcbc5e325a538288d67503af844811a3f1981a586fc70169bac679253016caa  .githooks/pii-scan.sh  # pii-allow: sha256
 aaa6d20cb4d15b5e6f583745f4d0c6951a3ccae3e175f749486b3c3bdebbd5a8  .githooks/pii-patterns.conf  # pii-allow: sha256
 47caa04720f72a3b56a71803ae3df25d218a92cd2582cbacddacf2d73f3e57c4  .githooks/planning-vocab-scan.sh  # pii-allow: sha256
 2ceb22797f4da8de1336784c4baa2dd9d7e3a0121de12688ff507fb7530f69e1  .githooks/planning-vocab-patterns.conf  # pii-allow: sha256
